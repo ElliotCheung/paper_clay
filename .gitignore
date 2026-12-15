@@ -7,7 +7,8 @@ build/
 # A package does not commit its lock file; the apps lock the versions.
 pubspec.lock
 
-# IDEs
+# IDEs and local tools
 .idea/
 *.iml
 .vscode/
+.claude/
