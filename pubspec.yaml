@@ -1,0 +1,28 @@
+name: paper_clay
+description: The paper-and-clay design language shared by Imprint, Folio and Ember (Fluent UI, Windows).
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: '>=3.12.0 <4.0.0'
+  flutter: '>=3.44.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # Pinned like the apps: a fluent_ui update changes the look, so it moves
+  # here first and the apps follow.
+  fluent_ui: 4.17.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  # No uses-material-design: the package uses no Material icons, and each app
+  # sets its own (fluent_ui's notice about it in `flutter test` is harmless).
+  fonts:
+    - family: Phosphor
+      fonts:
+        - asset: fonts/Phosphor.ttf

@@ -1,0 +1,13 @@
+# Dart / Flutter
+.dart_tool/
+.packages
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+# A package does not commit its lock file; the apps lock the versions.
+pubspec.lock
+
+# IDEs
+.idea/
+*.iml
+.vscode/
