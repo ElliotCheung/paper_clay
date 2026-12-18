@@ -1,9 +1,9 @@
 // The frozen surface, by how it is called.
 //
 // Each public widget and function is called twice below, the way an app
-// calls it: once with the fewest arguments 1.0 allowed, and once with every
-// argument 1.0 had. This file must keep compiling, unchanged, for the whole
-// of 1.x:
+// calls it: once with the fewest arguments 0.2.0 allowed, and once with every
+// argument 0.2.0 had. This file must keep compiling, unchanged, until a 1.0
+// that breaks it on purpose:
 //
 //   * a removed or renamed argument breaks the full call;
 //   * an argument that became required breaks the short call;
@@ -28,7 +28,7 @@ import '../support/app.dart';
 const _box = SizedBox();
 void _nothing() {}
 
-/// Every widget with the fewest arguments 1.0 allowed.
+/// Every widget with the fewest arguments 0.2.0 allowed.
 List<Object> _short(TextEditingController text) => [
   // common.dart
   const Panel(child: _box),
@@ -66,7 +66,7 @@ List<Object> _short(TextEditingController text) => [
   const WindowFrameTheme(channel: 'app/window', child: _box),
 ];
 
-/// Every widget with every argument 1.0 had.
+/// Every widget with every argument 0.2.0 had.
 List<Object> _full(TextEditingController text, FocusNode focus) => [
   // common.dart
   const Panel(key: Key('k'), padding: EdgeInsets.all(8), child: _box),
@@ -233,7 +233,7 @@ List<Object> _full(TextEditingController text, FocusNode focus) => [
   const WindowFrameTheme(key: Key('k'), channel: 'app/window', child: _box),
 ];
 
-/// The functions, with the argument lists 1.0 had. A function with a new
+/// The functions, with the argument lists 0.2.0 had. A function with a new
 /// optional argument still fits these types; one that lost an argument, or
 /// now needs another, does not.
 void _functions() {
@@ -311,7 +311,7 @@ void _functions() {
 }
 
 void main() {
-  test('every widget is still called the way 1.0 was', () {
+  test('every widget is still called the way 0.2.0 was', () {
     final text = TextEditingController();
     final focus = FocusNode();
     addTearDown(text.dispose);
@@ -327,7 +327,7 @@ void main() {
     }
   });
 
-  test('every function still takes what 1.0 took', _functions);
+  test('every function still takes what 0.2.0 took', _functions);
 
   test('the constants keep their types and the values apps lay out with', () {
     const double measure = proseMaxWidth, side = sidebarWidth;

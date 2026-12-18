@@ -1,6 +1,6 @@
 // The frozen surface, by name.
 //
-//   names_1.0.txt  what 1.0.0 published. Never edited: every line in it must
+//   names_0.2.txt  what 0.2.0 published. Never edited: every line in it must
 //                  still be in the package, so a removal or a rename fails.
 //   names.txt      what the package publishes today. A new name fails until
 //                  this file is regenerated, so nothing is added by accident:
@@ -85,16 +85,16 @@ typedef Pick = void Function(int);
     ]);
   });
 
-  test('nothing 1.0 published has gone', () {
+  test('nothing 0.2.0 published has gone', () {
     final gone = _lines(
-      'test/api/names_1.0.txt',
+      'test/api/names_0.2.txt',
     ).where((name) => !now.contains(name)).toList();
     expect(
       gone,
       isEmpty,
       reason:
-          'These names were published in 1.0.0 and apps build on them. '
-          'A name is not removed or renamed before 2.0: keep it, and mark '
+          'These names were published in 0.2.0 and apps build on them. '
+          'A name is not removed or renamed before 1.0: keep it, and mark '
           'it @Deprecated if something better replaces it.',
     );
   });

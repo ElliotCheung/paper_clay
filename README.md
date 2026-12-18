@@ -6,7 +6,7 @@ borders instead of bevels and shadows. Built on [fluent_ui](https://pub.dev/pack
 4.17.0 for Windows.
 
 It is maintained here once. Each app depends on this package instead of keeping its own copy.
-Since 1.0.0 its public API is frozen: see [Stability](#stability-and-how-it-grows).
+Since 0.2.0 its public API is frozen: see [Stability](#stability-and-how-it-grows).
 
 ## What is in it
 
@@ -28,7 +28,7 @@ Since 1.0.0 its public API is frozen: see [Stability](#stability-and-how-it-grow
      paper_clay:
        git:
          url: https://github.com/ElliotCheung/paper_clay.git
-         ref: v1.0.0          # a tag, so an app moves to a new look on purpose
+         ref: v0.2.0          # a tag, so an app moves to a new look on purpose
    ```
 
    For local work on the package and an app together, use a path instead:
@@ -89,10 +89,11 @@ These exist in more than one app but have drifted, so they are not in the packag
 
 ## Stability and how it grows
 
-From 1.0.0 the package follows [semantic versioning](https://semver.org), and the apps can build on
-it without reading its source again.
+From 0.2.0 the apps can build on the package without reading its source again. The number says the
+package is young, not that its API is loose: it promises more than
+[semantic versioning](https://semver.org) asks of a 0.x version.
 
-**What is frozen for all of 1.x.** Every public name in the five libraries, and the way each one is
+**What is frozen from 0.2.0 on.** Every public name in the five libraries, and the way each one is
 called:
 
 - No widget, function, constant, token or enum value is removed or renamed.
@@ -113,22 +114,22 @@ called:
    calls above keep working and the look stays what the changelog says it is.
 
 A name that something better replaces is marked `@Deprecated`, with the replacement in the message,
-and stays until 2.0.
+and stays until 1.0.
 
 **What a version number means.**
 
 | Change | Version |
 | --- | --- |
-| A fix, with no change an app has to answer | patch: 1.0.x |
-| A new optional argument, a new library, or a change of look worth describing | minor: 1.x.0 |
-| Anything on the frozen list | major: 2.0.0 |
+| A fix, with no change an app has to answer | patch: 0.2.x |
+| A new optional argument, a new library, or a change of look worth describing | minor: 0.3.0, 0.4.0, … |
+| Anything on the frozen list | not before 1.0.0, and then only on purpose, listed in the changelog |
 
 **What holds it.** Two tests in `test/api/` fail when the promise is broken, so it does not rest on
 memory:
 
-- `api_lock_test.dart` calls every widget and function the way 1.0 allowed, once with the fewest
+- `api_lock_test.dart` calls every widget and function the way 0.2.0 allowed, once with the fewest
   arguments and once with all of them. It has to keep compiling, unchanged.
-- `public_names_test.dart` compares the package with two lists. `names_1.0.txt` is what 1.0.0
+- `public_names_test.dart` compares the package with two lists. `names_0.2.txt` is what 0.2.0
   published and is never edited: a missing name fails. `names.txt` is what is published today: a new
   name fails until the list is regenerated, so nothing is added by accident.
 

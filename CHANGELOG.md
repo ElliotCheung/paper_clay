@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.0 — 2026-12-18
+## 0.2.0 — 2026-12-18
 
 The public API is frozen from here. The README says what that covers and how the package still
 grows ("Stability and how it grows"); `test/api/` holds it.
