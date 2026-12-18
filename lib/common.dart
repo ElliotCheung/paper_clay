@@ -64,22 +64,6 @@ class Hint extends StatelessWidget {
   }
 }
 
-/// Label over a field with its storage key, e.g. "Work · WORK".
-class FieldLabel extends StatelessWidget {
-  final String label, field;
-  const FieldLabel(this.label, this.field, {super.key});
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 4),
-    child: Row(
-      children: [
-        Expanded(child: Text(label, style: context.caption)),
-        Text(field, style: context.tagKey),
-      ],
-    ),
-  );
-}
-
 /// A button's glyph and label, side by side.
 Widget iconLabel(IconData icon, String text, {double size = 14}) => Row(
   mainAxisSize: MainAxisSize.min,
@@ -275,6 +259,8 @@ class SettingsCard extends StatelessWidget {
 /// A card's text and its control: side by side while the control takes at
 /// most half the width, otherwise the control goes under the text (as
 /// Windows Settings cards wrap in narrow windows or with large text).
+///
+/// It takes exactly two children: the text, then the control.
 class SideOrBelow extends MultiChildRenderObjectWidget {
   final double indent;
   const SideOrBelow({super.key, required this.indent, required super.children});
@@ -308,40 +294,133 @@ class _RenderSideOrBelow extends RenderBox
     }
   }
 
-  @override
-  void performLayout() {
-    final text = firstChild!, control = childAfter(text)!;
-    final width = constraints.maxWidth;
-    control.layout(
-      BoxConstraints(maxWidth: (width - _indent).clamp(0, width)),
-      parentUsesSize: true,
+  RenderBox? get _text => firstChild;
+  RenderBox? get _control =>
+      firstChild == null ? null : childAfter(firstChild!);
+
+  bool _twoChildren() {
+    assert(
+      childCount == 2,
+      'SideOrBelow takes exactly two children, the text and its control, '
+      'and was given $childCount.',
     );
-    final textData = text.parentData! as _SideParentData;
-    final controlData = control.parentData! as _SideParentData;
-    if (control.size.width + _gap <= width / 2) {
-      final textWidth = width - control.size.width - _gap;
-      text.layout(
-        BoxConstraints.tightFor(width: textWidth),
-        parentUsesSize: true,
+    return childCount >= 2;
+  }
+
+  /// The width both children fit side by side at: the control never takes
+  /// more than half of it.
+  double _widest() {
+    final text = _text!.getMaxIntrinsicWidth(double.infinity);
+    final control = _control!.getMaxIntrinsicWidth(double.infinity);
+    final beside = text + _gap + control, halves = 2 * (control + _gap);
+    return beside > halves ? beside : halves;
+  }
+
+  @override
+  double computeMinIntrinsicWidth(double height) {
+    if (!_twoChildren()) return _text?.getMinIntrinsicWidth(height) ?? 0;
+    final text = _text!.getMinIntrinsicWidth(double.infinity);
+    final control = _indent + _control!.getMinIntrinsicWidth(double.infinity);
+    return text > control ? text : control;
+  }
+
+  @override
+  double computeMaxIntrinsicWidth(double height) {
+    if (!_twoChildren()) return _text?.getMaxIntrinsicWidth(height) ?? 0;
+    return _widest();
+  }
+
+  double _heightAt(double width, double Function(RenderBox, double) heightOf) {
+    if (!_twoChildren()) return _text == null ? 0 : heightOf(_text!, width);
+    if (!width.isFinite) width = _widest();
+    final most = (width - _indent).clamp(0.0, width);
+    final natural = _control!.getMaxIntrinsicWidth(double.infinity);
+    final control = natural < most ? natural : most;
+    if (control + _gap <= width / 2) {
+      final text = heightOf(_text!, width - control - _gap);
+      final beside = heightOf(_control!, control);
+      return text > beside ? text : beside;
+    }
+    return heightOf(_text!, width) + _below + heightOf(_control!, most);
+  }
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      _heightAt(width, (box, w) => box.getMinIntrinsicHeight(w));
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      _heightAt(width, (box, w) => box.getMaxIntrinsicHeight(w));
+
+  /// Lays both children out with [layoutChild] and answers the size, and
+  /// where each child goes.
+  (Size, Offset, Offset) _place(
+    BoxConstraints constraints,
+    ChildLayouter layoutChild,
+  ) {
+    final text = _text;
+    if (!_twoChildren()) {
+      // Release builds keep going with what there is.
+      if (text == null) {
+        return (constraints.smallest, Offset.zero, Offset.zero);
+      }
+      final size = layoutChild(text, constraints.loosen());
+      return (constraints.constrain(size), Offset.zero, Offset.zero);
+    }
+    final control = _control!;
+    // In an unbounded row or scroller there is no width to wrap at: take
+    // the width both fit side by side.
+    final width = constraints.hasBoundedWidth
+        ? constraints.maxWidth
+        : _widest();
+    final controlSize = layoutChild(
+      control,
+      BoxConstraints(maxWidth: (width - _indent).clamp(0.0, width)),
+    );
+    if (controlSize.width + _gap <= width / 2) {
+      final textSize = layoutChild(
+        text!,
+        BoxConstraints.tightFor(width: width - controlSize.width - _gap),
       );
-      final height = text.size.height > control.size.height
-          ? text.size.height
-          : control.size.height;
-      textData.offset = Offset(0, (height - text.size.height) / 2);
-      controlData.offset = Offset(
-        width - control.size.width,
-        (height - control.size.height) / 2,
-      );
-      size = constraints.constrain(Size(width, height));
-    } else {
-      text.layout(BoxConstraints.tightFor(width: width), parentUsesSize: true);
-      textData.offset = Offset.zero;
-      controlData.offset = Offset(_indent, text.size.height + _below);
-      size = constraints.constrain(
-        Size(width, text.size.height + _below + control.size.height),
+      final height = textSize.height > controlSize.height
+          ? textSize.height
+          : controlSize.height;
+      return (
+        constraints.constrain(Size(width, height)),
+        Offset(0, (height - textSize.height) / 2),
+        Offset(width - controlSize.width, (height - controlSize.height) / 2),
       );
     }
+    final textSize = layoutChild(text!, BoxConstraints.tightFor(width: width));
+    return (
+      constraints.constrain(
+        Size(width, textSize.height + _below + controlSize.height),
+      ),
+      Offset.zero,
+      Offset(_indent, textSize.height + _below),
+    );
   }
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) =>
+      _place(constraints, ChildLayoutHelper.dryLayoutChild).$1;
+
+  @override
+  void performLayout() {
+    final (size, text, control) = _place(
+      constraints,
+      ChildLayoutHelper.layoutChild,
+    );
+    this.size = size;
+    if (_text != null) (_text!.parentData! as _SideParentData).offset = text;
+    if (_control != null) {
+      (_control!.parentData! as _SideParentData).offset = control;
+    }
+  }
+
+  @override
+  double? computeDistanceToActualBaseline(TextBaseline baseline) =>
+      defaultComputeDistanceToFirstActualBaseline(baseline);
 
   @override
   void paint(PaintingContext context, Offset offset) =>

@@ -1,19 +1,20 @@
 # paper_clay
 
-The paper-and-clay design language shared by **Imprint**, **Folio** and **Ember**: warm paper
+The paper-and-clay design language shared by **Imprint**, **Folio**, **Platen** and **Ember**: warm paper
 surfaces, near-black warm ink, one clay accent, serif headings over a plain sans body, hairline
 borders instead of bevels and shadows. Built on [fluent_ui](https://pub.dev/packages/fluent_ui)
 4.17.0 for Windows.
 
 It is maintained here once. Each app depends on this package instead of keeping its own copy.
+Since 0.2.0 its public API is frozen: see [Stability](#stability-and-how-it-grows).
 
 ## What is in it
 
 | Library | Contents |
 | --- | --- |
 | `theme.dart` | `buildTheme(brightness)`, the `clay` accent, `chromeColor`, `Metrics` (radii, gaps, page measure) and the `Tokens` extension on `BuildContext` (`context.body`, `context.caption`, `context.card`, `context.stroke`, …). Fonts are ones Windows ships; nothing is downloaded. |
-| `kit.dart` | The layout pieces: `AppSidebar`, `SideRow`/`SideItem`/`NewRow`/`SideLabel`, `SidebarToggle`, `AskBox`, `ResumeRow`, `EvidencePanel`, `SplitWithPanel`, `FloatingBar`, `Segmented`, `CountBadge`, `Dot`, `Kbd`, `ShortcutScope`, the command palette (`showCommandPalette`, `PaletteItem`), the settings dialog (`showSettingsDialog`, `SettingsPane`, `SettingRow`), and messages (`showMessage`, `showToast`, `Toast`, `showProblem`, `PlainError`). It names no icon of any app; apps pass theirs in. |
-| `common.dart` | Shared page widgets: `PageTitle`, `Prose`, `proseMaxWidth`, `pagePadding`, `Panel`, `Hint`, `ChipTone`, `FieldLabel`, `iconLabel`, `SettingsSection`, `SettingsCard`, `PlainSettings`, `SideOrBelow`, `EmptyState`. |
+| `kit.dart` | The layout pieces: `AppSidebar`, `SideRow`/`SideItem`/`NewRow`/`SideLabel`, `SidebarToggle`, `AskBox`, `ResumeRow`, `EvidencePanel`, `SplitWithPanel`, `FloatingBar`, `Segmented`, `CountBadge`, `Dot`, `Kbd`, `ShortcutScope`, the command palette (`showCommandPalette`, `PaletteItem`), the settings dialog (`showSettingsDialog`, `SettingsPane`, `SettingRow`), and messages (`showMessage`, `dismissMessage`, `showToast`, `Toast`, `showProblem`, `PlainError`). It names no icon of any app; apps pass theirs in. |
+| `common.dart` | Shared page widgets: `PageTitle`, `Prose`, `proseMaxWidth`, `pagePadding`, `Panel`, `Hint`, `ChipTone`, `iconLabel`, `SettingsSection`, `SettingsCard`, `PlainSettings`, `SideOrBelow`, `EmptyState`. |
 | `window_frame.dart` | `WindowFrameTheme`, which tints the native title bar to the app's brightness over the app's own method channel, and `WindowFrame` (`connect`, `setDark`). |
 | `icon_font.dart` | The bundled icon font: Phosphor Icons, regular weight, outlines scaled up by a fifth (`fonts/Phosphor.ttf`, MIT, see `fonts/Phosphor-LICENSE.txt`). `iconFont` is the family name to give `IconData`. |
 | `paper_clay.dart` | Exports all of the above. |
@@ -26,8 +27,8 @@ It is maintained here once. Each app depends on this package instead of keeping 
    dependencies:
      paper_clay:
        git:
-         url: https://github.com/<you>/paper_clay.git
-         ref: v0.1.0          # a tag, so an app moves to a new look on purpose
+         url: https://github.com/ElliotCheung/paper_clay.git
+         ref: v0.2.0          # a tag, so an app moves to a new look on purpose
    ```
 
    For local work on the package and an app together, use a path instead:
@@ -76,7 +77,7 @@ It is maintained here once. Each app depends on this package instead of keeping 
 
 ## Candidates to unify next
 
-These exist in more than one app but have drifted, so they were left out of 0.1.0:
+These exist in more than one app but have drifted, so they are not in the package yet. When they come, they come as new libraries (see below):
 
 | Widget | Difference |
 | --- | --- |
@@ -85,6 +86,54 @@ These exist in more than one app but have drifted, so they were left out of 0.1.
 | `StatusChip` | Each app's own states and icons; a shared chip that takes a tone, an icon and a label would fit all three. |
 | Dialogs | Imprint's plain-sheet `PaperDialog` (in `widgets/paper.dart`) is newer than Folio's `ContentDialog` use. |
 | Ember's `Meter`, `Stat`, `Sparkline`, `TileGrid`, `Notice`, `ChoiceCard`, `PageFrame` | Only in Ember so far. |
+
+## Stability and how it grows
+
+From 0.2.0 the apps can build on the package without reading its source again. The number says the
+package is young, not that its API is loose: it promises more than
+[semantic versioning](https://semver.org) asks of a 0.x version.
+
+**What is frozen from 0.2.0 on.** Every public name in the five libraries, and the way each one is
+called:
+
+- No widget, function, constant, token or enum value is removed or renamed.
+- No argument is removed, renamed, made required, or given a narrower type.
+- `paper_clay.dart` exports the five libraries above and nothing else.
+- The values in `ChipTone` are final. Apps switch on every one of them, so a new tone would break
+  their builds.
+
+**Where it can still grow.** There are three ways, and none of them touches app code:
+
+1. **A new optional argument** on something that exists, with a default that keeps today's
+   behaviour. `AskBox(maxLines: 6)` came this way.
+2. **A new library** for new widgets and tokens, for example `package:paper_clay/status.dart`. An
+   app imports it on purpose. It is not added to `paper_clay.dart`, because every app already has
+   widgets of its own (`StatusChip`, `Notice`, `SectionTitle`), and a name that arrived through the
+   barrel could collide with one of them.
+3. **Inside.** How a widget is built can change, and code can move to `lib/src/`, as long as the
+   calls above keep working and the look stays what the changelog says it is.
+
+A name that something better replaces is marked `@Deprecated`, with the replacement in the message,
+and stays until 1.0.
+
+**What a version number means.**
+
+| Change | Version |
+| --- | --- |
+| A fix, with no change an app has to answer | patch: 0.2.x |
+| A new optional argument, a new library, or a change of look worth describing | minor: 0.3.0, 0.4.0, … |
+| Anything on the frozen list | not before 1.0.0, and then only on purpose, listed in the changelog |
+
+**What holds it.** Two tests in `test/api/` fail when the promise is broken, so it does not rest on
+memory:
+
+- `api_lock_test.dart` calls every widget and function the way 0.2.0 allowed, once with the fewest
+  arguments and once with all of them. It has to keep compiling, unchanged.
+- `public_names_test.dart` compares the package with two lists. `names_0.2.txt` is what 0.2.0
+  published and is never edited: a missing name fails. `names.txt` is what is published today: a new
+  name fails until the list is regenerated, so nothing is added by accident.
+
+CI runs both on every push, with the formatter and the analyzer.
 
 ## Changing the look
 
@@ -96,12 +145,20 @@ visible change in `CHANGELOG.md`, tag it, and move each app's `ref` when you wan
 
 ```powershell
 flutter pub get
+dart format lib test
 flutter analyze
 flutter test
-dart format lib test
+```
+
+After adding public API on purpose, add it to `CHANGELOG.md`, add its calls at the end of
+`test/api/api_lock_test.dart`, and regenerate today's list of names:
+
+```powershell
+$env:PAPER_CLAY_NAMES = 'write'; flutter test test/api; Remove-Item Env:PAPER_CLAY_NAMES
 ```
 
 `tool/scale_icon_font.py` rebuilds `fonts/Phosphor.ttf` from a fresh Phosphor release (needs
 fontTools; development only).
 
-Choose a licence before making the repository public. The icon font is MIT (`fonts/Phosphor-LICENSE.txt`).
+The repository has no licence file yet, and the choice of one is its owner's. The icon font is MIT
+(`fonts/Phosphor-LICENSE.txt`).

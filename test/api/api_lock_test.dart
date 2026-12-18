@@ -1,0 +1,423 @@
+// The frozen surface, by how it is called.
+//
+// Each public widget and function is called twice below, the way an app
+// calls it: once with the fewest arguments 0.2.0 allowed, and once with every
+// argument 0.2.0 had. This file must keep compiling, unchanged, until a 1.0
+// that breaks it on purpose:
+//
+//   * a removed or renamed argument breaks the full call;
+//   * an argument that became required breaks the short call;
+//   * a type that got narrower breaks whichever call passes it.
+//
+// A new optional argument breaks nothing here, and that is the room the
+// package has to grow in. Do not edit a call to make it compile: the app
+// code that looks like it would break the same way. New API gets new calls
+// at the end of the file.
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:paper_clay/common.dart' as common;
+import 'package:paper_clay/icon_font.dart' as icon_font;
+import 'package:paper_clay/kit.dart' as kit;
+import 'package:paper_clay/paper_clay.dart';
+import 'package:paper_clay/theme.dart' as theme;
+import 'package:paper_clay/window_frame.dart' as window_frame;
+
+import '../support/app.dart';
+
+const _box = SizedBox();
+void _nothing() {}
+
+/// Every widget with the fewest arguments 0.2.0 allowed.
+List<Object> _short(TextEditingController text) => [
+  // common.dart
+  const Panel(child: _box),
+  const Hint('text'),
+  const PageTitle('title'),
+  const SettingsSection('text'),
+  const PlainSettings(child: _box),
+  const SettingsCard(header: 'header'),
+  const SideOrBelow(indent: 40, children: [_box, _box]),
+  const EmptyState(icon: glyph, title: 'title'),
+  const Prose(child: _box),
+  // kit.dart
+  const ShortcutScope(bindings: {}, child: _box),
+  const Kbd('Ctrl+K'),
+  const CountBadge(3),
+  const AppSidebar(name: 'name'),
+  const SidebarToggle(onPressed: _nothing),
+  const SideRow('label'),
+  const NewRow('label'),
+  const SideLabel('text'),
+  const SideItem('title'),
+  const Dot(Color(0xff000000)),
+  const Segmented<int>(items: [(1, 'one')], selected: 1, onChanged: null),
+  AskBox(controller: text, placeholder: 'placeholder', submitIcon: glyph),
+  const ResumeRow(title: 'title', note: 'note', action: _box),
+  const EvidencePanel(title: 'title', child: _box),
+  const SplitWithPanel(panel: null, child: _box),
+  const FloatingBar(children: [_box]),
+  const PaletteItem(group: 'group', label: 'label', onRun: _nothing),
+  SettingsPane(label: 'label', icon: glyph, builder: (context) => _box),
+  const SettingRow(title: 'title'),
+  const Toast('text'),
+  const PlainError(title: 'title'),
+  // window_frame.dart
+  const WindowFrameTheme(channel: 'app/window', child: _box),
+];
+
+/// Every widget with every argument 0.2.0 had.
+List<Object> _full(TextEditingController text, FocusNode focus) => [
+  // common.dart
+  const Panel(key: Key('k'), padding: EdgeInsets.all(8), child: _box),
+  const Hint('text', key: Key('k'), icon: glyph, tone: ChipTone.warn),
+  const PageTitle(
+    'title',
+    key: Key('k'),
+    leading: _box,
+    commands: <Widget>[_box],
+    description: <Widget>[_box],
+  ),
+  const SettingsSection(
+    'text',
+    key: Key('k'),
+    description: 'description',
+    first: true,
+  ),
+  const PlainSettings(key: Key('k'), child: _box),
+  const SettingsCard(
+    key: Key('k'),
+    icon: glyph,
+    header: 'header',
+    description: 'description',
+    trailing: _box,
+    child: _box,
+  ),
+  const SideOrBelow(key: Key('k'), indent: 40, children: <Widget>[_box, _box]),
+  const EmptyState(
+    key: Key('k'),
+    icon: glyph,
+    title: 'title',
+    text: 'text',
+    actions: <Widget>[_box],
+  ),
+  const Prose(key: Key('k'), maxWidth: 600, child: _box),
+  // kit.dart
+  ShortcutScope(
+    key: const Key('k'),
+    bindings: <ShortcutActivator, VoidCallback>{
+      const SingleActivator(LogicalKeyboardKey.keyK, control: true): _nothing,
+    },
+    child: _box,
+  ),
+  const Kbd('Ctrl+K', key: Key('k')),
+  const CountBadge(3, key: Key('k')),
+  AppSidebar(
+    key: const Key('k'),
+    name: 'name',
+    mark: MemoryImage(Uint8List(0)),
+    onCollapse: _nothing,
+    top: const <Widget>[_box],
+    body: _box,
+    foot: const <Widget>[_box],
+  ),
+  const SidebarToggle(key: Key('k'), onPressed: _nothing),
+  const SideRow(
+    'label',
+    key: Key('k'),
+    icon: glyph,
+    leading: _box,
+    trailing: _box,
+    selected: true,
+    color: Color(0xff000000),
+    tooltip: 'tooltip',
+    onPressed: _nothing,
+  ),
+  const NewRow('label', key: Key('k'), onPressed: _nothing, trailing: _box),
+  const SideLabel('text', key: Key('k'), trailing: _box),
+  SideItem(
+    'title',
+    key: const Key('k'),
+    note: 'note',
+    trailing: _box,
+    selected: true,
+    onPressed: _nothing,
+    onSecondary: (Offset position) {},
+  ),
+  const Dot(Color(0xff000000), key: Key('k'), size: 9),
+  Segmented<String>(
+    key: const Key('k'),
+    items: const <(String, String)>[('a', 'A'), ('b', 'B')],
+    selected: 'a',
+    onChanged: (String value) {},
+    keyPrefix: 'prefix',
+  ),
+  AskBox(
+    key: const Key('k'),
+    controller: text,
+    placeholder: 'placeholder',
+    submitIcon: glyph,
+    tools: const <Widget>[_box],
+    onSubmit: _nothing,
+    submitTooltip: 'Go',
+    chosen: _box,
+    focusNode: focus,
+    autofocus: true,
+    minLines: 1,
+    maxLines: 6,
+    submitWhenEmpty: true,
+  ),
+  const ResumeRow(
+    key: Key('k'),
+    title: 'title',
+    note: 'note',
+    action: _box,
+    onPressed: _nothing,
+    trailing: _box,
+  ),
+  const EvidencePanel(
+    key: Key('k'),
+    title: 'title',
+    subtitle: 'subtitle',
+    actions: <Widget>[_box],
+    onClose: _nothing,
+    closeTooltip: 'Close',
+    child: _box,
+  ),
+  const SplitWithPanel(
+    key: Key('k'),
+    panel: _box,
+    initial: 460,
+    min: 320,
+    max: 900,
+    child: _box,
+  ),
+  const FloatingBar(
+    key: Key('k'),
+    padding: EdgeInsets.all(4),
+    children: <Widget>[_box],
+  ),
+  const PaletteItem(
+    group: 'group',
+    label: 'label',
+    onRun: _nothing,
+    detail: 'detail',
+    icon: glyph,
+    keywords: 'key words',
+  ),
+  SettingsPane(
+    label: 'label',
+    icon: glyph,
+    builder: (BuildContext context) => _box,
+    description: 'description',
+  ),
+  const SettingRow(
+    key: Key('k'),
+    title: 'title',
+    description: 'description',
+    control: _box,
+    last: true,
+    child: _box,
+  ),
+  const Toast('text', key: Key('k'), actionLabel: 'Undo', onAction: _nothing),
+  const PlainError(
+    key: Key('k'),
+    title: 'title',
+    help: 'help',
+    details: 'details',
+    actions: <Widget>[_box],
+    critical: true,
+    onClose: _nothing,
+  ),
+  // window_frame.dart
+  const WindowFrameTheme(key: Key('k'), channel: 'app/window', child: _box),
+];
+
+/// The functions, with the argument lists 0.2.0 had. A function with a new
+/// optional argument still fits these types; one that lost an argument, or
+/// now needs another, does not.
+void _functions() {
+  // common.dart
+  final Widget Function(IconData, String) label = iconLabel;
+  final Widget Function(IconData, String, {double size}) labelSized = iconLabel;
+  final EdgeInsets Function(double) padding = pagePadding;
+  final EdgeInsets Function(double, {double top, double bottom, double max})
+  paddingFull = pagePadding;
+  final bool Function(BuildContext) plain = PlainSettings.of;
+  // kit.dart
+  final Future<void> Function(BuildContext, {required List<PaletteItem> items})
+  palette = showCommandPalette;
+  final Future<void> Function(
+    BuildContext, {
+    required List<PaletteItem> items,
+    String placeholder,
+  })
+  paletteFull = showCommandPalette;
+  final Future<void> Function(BuildContext, {required List<SettingsPane> panes})
+  settings = showSettingsDialog;
+  final Future<void> Function(
+    BuildContext, {
+    required List<SettingsPane> panes,
+    int initial,
+  })
+  settingsFull = showSettingsDialog;
+  final void Function(
+    BuildContext, {
+    required Widget Function(BuildContext, VoidCallback) builder,
+  })
+  message = showMessage;
+  final void Function(
+    BuildContext, {
+    required Widget Function(BuildContext, VoidCallback) builder,
+    Duration duration,
+  })
+  messageFull = showMessage;
+  final void Function() dismiss = dismissMessage;
+  final void Function(BuildContext, String) toast = showToast;
+  final void Function(
+    BuildContext,
+    String, {
+    String? actionLabel,
+    VoidCallback? onAction,
+    Duration duration,
+  })
+  toastFull = showToast;
+  final void Function(BuildContext, String) problem = showProblem;
+  final void Function(
+    BuildContext,
+    String, {
+    String? help,
+    String? details,
+    bool critical,
+  })
+  problemFull = showProblem;
+  final bool Function(List<String>) matches = const PaletteItem(
+    group: '',
+    label: '',
+    onRun: _nothing,
+  ).matches;
+  // theme.dart
+  final FluentThemeData Function(Brightness) themeOf = buildTheme;
+  final Color Function(Brightness) chrome = chromeColor;
+  // window_frame.dart
+  final void Function(String) connect = WindowFrame.connect;
+  final Future<void> Function(bool) setDark = WindowFrame.setDark;
+
+  expect([
+    label, labelSized, padding, paddingFull, plain, palette, paletteFull, //
+    settings, settingsFull, message, messageFull, dismiss, toast, toastFull,
+    problem, problemFull, matches, themeOf, chrome, connect, setDark,
+  ], hasLength(21));
+}
+
+void main() {
+  test('every widget is still called the way 0.2.0 was', () {
+    final text = TextEditingController();
+    final focus = FocusNode();
+    addTearDown(text.dispose);
+    addTearDown(focus.dispose);
+    final short = _short(text), full = _full(text, focus);
+    expect(short, hasLength(31));
+    expect(full, hasLength(short.length));
+    for (var i = 0; i < short.length; i++) {
+      expect(
+        full[i].runtimeType.toString().split('<').first,
+        short[i].runtimeType.toString().split('<').first,
+      );
+    }
+  });
+
+  test('every function still takes what 0.2.0 took', _functions);
+
+  test('the constants keep their types and the values apps lay out with', () {
+    const double measure = proseMaxWidth, side = sidebarWidth;
+    const String font = iconFont, family = iconFontFamily;
+    const String package = iconFontPackage;
+    const double control = Metrics.control, card = Metrics.card;
+    const double overlay = Metrics.overlay, gutter = Metrics.pageGutter;
+    const double page = Metrics.pageMaxWidth, gap = Metrics.cardGap;
+    const double group = Metrics.groupGap;
+    const BorderRadius controlRadius = Metrics.controlRadius;
+    const BorderRadius cardRadius = Metrics.cardRadius;
+    const BorderRadius overlayRadius = Metrics.overlayRadius;
+    final AccentColor accent = clay;
+    expect(ChipTone.values, [
+      ChipTone.neutral,
+      ChipTone.accent,
+      ChipTone.ok,
+      ChipTone.warn,
+      ChipTone.bad,
+    ], reason: 'apps switch on every tone, so the set is closed');
+    expect([measure, side], [720.0, 272.0]);
+    expect(font, 'packages/$package/$family');
+    expect([control, card, overlay], [8.0, 12.0, 16.0]);
+    expect([gutter, page, gap, group], [40.0, 1000.0, 8.0, 32.0]);
+    expect(controlRadius, BorderRadius.circular(control));
+    expect(cardRadius, BorderRadius.circular(card));
+    expect(overlayRadius, BorderRadius.circular(overlay));
+    expect(accent, isNotNull);
+  });
+
+  for (final brightness in Brightness.values) {
+    testWidgets('every token still reads, with its type (${brightness.name})', (
+      tester,
+    ) async {
+      await tester.pumpWidget(app(_box, brightness: brightness));
+      final context = pageContext(tester);
+      // theme.dart
+      final FluentThemeData fluent = context.fluent;
+      final ResourceDictionary res = context.res;
+      final bool dark = context.dark;
+      final List<Color> colours = [
+        context.accent,
+        context.accentSoft,
+        context.onAccent,
+        context.ok,
+        context.okSoft,
+        context.warn,
+        context.warnSoft,
+        context.bad,
+        context.badSoft,
+        context.text2,
+        context.text3,
+        context.stroke,
+        context.divider,
+        context.chrome,
+        context.card,
+        context.subtle,
+        context.sheet,
+        context.agentMark,
+        context.agentSoft,
+        // kit.dart
+        context.pageFill,
+        context.sunken,
+      ];
+      final List<TextStyle> styles = [
+        context.caption,
+        context.body,
+        context.bodySecondary,
+        context.bodyStrong,
+        context.bodyLarge,
+        context.subtitle,
+        context.titleStyle,
+        context.mono,
+        context.serif(19),
+      ];
+      expect(fluent.brightness, brightness);
+      expect(res, isNotNull);
+      expect(dark, brightness == Brightness.dark);
+      expect(colours, hasLength(21));
+      expect(styles, hasLength(9));
+      expect(context.serif(19).fontSize, 19);
+    });
+  }
+
+  test('each library can be imported alone', () {
+    // Apps import one library when two would clash with a name of theirs.
+    expect(common.proseMaxWidth, proseMaxWidth);
+    expect(icon_font.iconFont, iconFont);
+    expect(kit.sidebarWidth, sidebarWidth);
+    expect(theme.Metrics.card, Metrics.card);
+    expect(window_frame.WindowFrame.connect, WindowFrame.connect);
+  });
+}
