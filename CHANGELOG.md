@@ -1,5 +1,49 @@
 # Changelog
 
+## 0.4.0 — 2026-12-18
+
+The quiet surfaces every app had drawn for itself, once, and the rules for how the apps speak.
+Nothing 0.2.0 or 0.3.0 published has changed: an app that does not import the new library builds
+and looks exactly as it did.
+
+### Added
+
+- `surfaces.dart`, imported by name (`import 'package:paper_clay/surfaces.dart';`). The barrel does
+  not export it, so it cannot collide with a widget an app still has under the same name.
+  - `StatusChip`: a state in a pill, with a tone and an optional glyph. The same as the copies in
+    Folio, Imprint and Ember.
+  - `SectionTitle`: the name of a part of a page, with an optional `note` under it, an `aside` or a
+    `trailing` widget beside it, and `serif: true` for a reading page. It is a heading to a screen
+    reader.
+  - `Notice`: something worth knowing on this page, in one of the five `ChipTone`s, with room for
+    one action and a way to put it away. One sentence is set plain; a strong first line appears
+    only when there is more to read under it.
+  - `Meter`: a thin bar for a share of something. Out-of-range values are held to its ends.
+  - `ChoiceCard`: one of a few ways to go, with a line of explanation and optional chips. The one
+    in force is marked by a check and a sunken fill, and is announced as selected.
+  - `PaperDialog` and `dialogScrim`: a dialog that is a sheet of paper, with a serif title, the main
+    button last and every button at least 84 wide. It scrolls in a small window.
+  - `fieldBox` and `fieldEdge`: one hairline round a text field, darker when it has the focus, and
+    no underline.
+  - `StartupProblem`: the page shown when an app cannot start, with the detail for whoever is asked
+    to help in a form that can be selected and copied.
+- The README's "Shared surfaces" section (which piece to use when), "Voice" (nine rules for how an
+  app speaks, with examples) and "paper_clay first" (how an app builds on the package, for people
+  and assistants working on Imprint, Folio, Platen and Ember).
+
+### What an app will see when it moves its own widgets to these
+
+- Ember: the choice in force is a sunken card with a check, in place of an accent border. A notice
+  with one sentence is no longer bold. Meters are 4 high unless given `height:`.
+- Imprint: `NoticeTone.info` becomes `ChipTone.neutral`, on the sunken fill it had. `SectionHeading`
+  becomes `SectionTitle(…, serif: true)`.
+- Folio: nothing visible. Its chip was already this one.
+
+### Housekeeping
+
+- `test/api/names_0.4.txt` holds what 0.4.0 published. The lock test calls every piece of
+  `surfaces.dart` with its fewest and with all of its arguments.
+
 ## 0.3.0 — 2026-12-18
 
 One look for the work an assistant does in an app. Nothing 0.2.0 published has changed: an app that

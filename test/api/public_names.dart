@@ -19,7 +19,7 @@ const barrel = 'paper_clay.dart';
 
 /// The libraries added since, which an app imports by name. The barrel does
 /// not export them (see "Stability" in the README).
-const byName = ['agent.dart'];
+const byName = ['agent.dart', 'surfaces.dart'];
 
 final _container = RegExp(
   r'^(?:abstract |final |base |sealed |interface )*'

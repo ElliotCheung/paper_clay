@@ -4,6 +4,7 @@
 //                  still be in the package, so a removal or a rename fails.
 //   names_0.3.txt  the same for 0.3.0, which added agent.dart. Each version
 //                  that adds names leaves such a list behind.
+//   names_0.4.txt  the same for 0.4.0, which added surfaces.dart.
 //   names.txt      what the package publishes today. A new name fails until
 //                  this file is regenerated, so nothing is added by accident:
 //
@@ -93,7 +94,11 @@ typedef Pick = void Function(int);
   ]..sort();
 
   test('a list is kept for each version that published names', () {
-    expect(frozen, ['test/api/names_0.2.txt', 'test/api/names_0.3.txt']);
+    expect(frozen, [
+      'test/api/names_0.2.txt',
+      'test/api/names_0.3.txt',
+      'test/api/names_0.4.txt',
+    ]);
   });
 
   for (final list in frozen) {

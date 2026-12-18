@@ -22,6 +22,8 @@ import 'package:paper_clay/common.dart' as common;
 import 'package:paper_clay/icon_font.dart' as icon_font;
 import 'package:paper_clay/kit.dart' as kit;
 import 'package:paper_clay/paper_clay.dart';
+import 'package:paper_clay/surfaces.dart';
+import 'package:paper_clay/surfaces.dart' as surfaces;
 import 'package:paper_clay/theme.dart' as theme;
 import 'package:paper_clay/window_frame.dart' as window_frame;
 
@@ -528,5 +530,92 @@ void main() {
     expect(open, isTrue);
     // It is imported by name, and can be imported with a prefix.
     expect(agent.agentGlyph, agentGlyph);
+  });
+
+  // ---- 0.4.0: surfaces.dart, which an app imports by name ----------------
+
+  test('the surfaces library is still called the way 0.4.0 was', () {
+    const key = ValueKey('k');
+    // The fewest arguments 0.4.0 allowed.
+    final short = <Object>[
+      const StatusChip('label'),
+      const SectionTitle('text'),
+      const Notice(title: _box),
+      const Meter(0.5),
+      const ChoiceCard(title: 'title'),
+      const PaperDialog(),
+      const StartupProblem(title: 'title', text: 'text'),
+    ];
+    // Every argument 0.4.0 had.
+    final full = <Object>[
+      const StatusChip('label', key: key, tone: ChipTone.warn, icon: glyph),
+      const SectionTitle(
+        'text',
+        key: key,
+        note: 'note',
+        aside: 'aside',
+        trailing: _box,
+        serif: true,
+      ),
+      const Notice(
+        key: key,
+        title: _box,
+        content: _box,
+        tone: ChipTone.bad,
+        icon: glyph,
+        action: _box,
+        onClose: _nothing,
+      ),
+      const Meter(
+        0.5,
+        key: key,
+        width: 120,
+        height: 6,
+        color: Color(0xff8a8a8a),
+      ),
+      const ChoiceCard(
+        key: key,
+        title: 'title',
+        note: 'note',
+        icon: glyph,
+        leading: _box,
+        selected: true,
+        chips: [_box],
+        onPressed: _nothing,
+      ),
+      const PaperDialog(
+        key: key,
+        title: _box,
+        content: _box,
+        actions: [_box],
+        constraints: BoxConstraints(maxWidth: 520),
+      ),
+      const StartupProblem(
+        key: key,
+        title: 'title',
+        text: 'text',
+        details: 'details',
+        icon: glyph,
+      ),
+    ];
+    expect(full, hasLength(short.length));
+    for (var i = 0; i < short.length; i++) {
+      expect(full[i].runtimeType, short[i].runtimeType);
+    }
+  });
+
+  testWidgets('the surfaces library keeps its dialog and field pieces', (
+    tester,
+  ) async {
+    await tester.pumpWidget(app(_box));
+    final context = pageContext(tester);
+    const Color scrim = dialogScrim;
+    final WidgetStateProperty<BoxDecoration> box = fieldBox(context);
+    const WidgetStateProperty<BoxDecoration> edge = fieldEdge;
+    expect(scrim.a, lessThan(1), reason: 'the page shows through the scrim');
+    expect(box.resolve({}).border, isNotNull);
+    expect(edge.resolve({WidgetState.focused}).border?.bottom.width, 0);
+    // It is imported by name, and can be imported with a prefix.
+    expect(surfaces.dialogScrim, dialogScrim);
   });
 }
