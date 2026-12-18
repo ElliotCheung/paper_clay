@@ -4,8 +4,9 @@
 /// library is how that work is shown, so that it reads the same in each app:
 ///
 /// * **One colour.** What an assistant did, proposes or touched is gold
-///   (`context.agentMark` on `context.agentSoft`), under one glyph. Nothing
-///   else in an app is gold.
+///   (`context.agentMark` on `context.agentSoft`), under one mark: a line
+///   written by hand. It stands still while an assistant is there, and is
+///   written again and again while it works. Nothing else in an app is gold.
 /// * **Gold is not approval.** An app's green says that its owner accepted
 ///   something. Finished assistant work stays gold until they do.
 /// * **Plain words for where it stands.** [AgentWork] has six states, each
@@ -23,12 +24,17 @@
 /// ```
 library;
 
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:fluent_ui/fluent_ui.dart';
 
 import 'common.dart';
 import 'theme.dart';
 
-/// The mark of an assistant: one glyph in every app (Phosphor's robot).
+/// The glyph that was the mark of an assistant until 0.4.1 (Phosphor's
+/// robot). [AgentMark] now draws a written line; an app that wants the
+/// glyph back passes it as `icon`.
 const agentGlyph = IconData(0xe762, fontFamily: iconFont);
 
 const _working = IconData(0xe094, fontFamily: iconFont);
@@ -102,6 +108,17 @@ IconData _glyphOf(AgentWork state) => switch (state) {
   AgentWork.ended => _ended,
 };
 
+/// The small mark of a state. Work under way is the written line, moving;
+/// every other state is a still glyph.
+Widget _stateMark(
+  AgentWork state,
+  Color ink,
+  IconData? icon, {
+  bool moving = true,
+}) => icon == null && state == AgentWork.working
+    ? _WrittenLine(size: 12, color: ink, working: moving)
+    : Icon(icon ?? _glyphOf(state), size: 12, color: ink);
+
 /// The fill and the ink of a state. Working and done are the assistant's
 /// own gold; what needs its owner, or went wrong, takes the app's own
 /// warning colours so it cannot be missed; what is over goes quiet.
@@ -128,26 +145,41 @@ class _Role extends StatelessWidget {
   );
 }
 
-/// The assistant's glyph, in its gold.
+/// The assistant's mark, in its gold: one line written by hand, with the
+/// pen's tip at its end.
 ///
 /// Put it wherever an app says "an assistant": beside its name, on a
 /// sidebar row (`SideRow(leading: AgentMark(size: 17))`), in a heading.
+/// With [working] the line is written again and again, which says that the
+/// assistant is on something now. It stands still where the system asks for
+/// no motion.
 class AgentMark extends StatelessWidget {
   final double size;
 
-  /// Draws the glyph in the app's error colour: the assistant's work here
+  /// Draws the mark in the app's error colour: the assistant's work here
   /// collides with something.
   final bool problem;
 
-  /// The glyph, where an app has its own for assistants.
+  /// A glyph in place of the written line, where an app has its own for
+  /// assistants. A glyph does not move.
   final IconData? icon;
-  const AgentMark({super.key, this.size = 14, this.problem = false, this.icon});
+
+  /// Whether the assistant is at work now. The line then moves.
+  final bool working;
+  const AgentMark({
+    super.key,
+    this.size = 14,
+    this.problem = false,
+    this.icon,
+    this.working = false,
+  });
   @override
-  Widget build(BuildContext context) => Icon(
-    icon ?? agentGlyph,
-    size: size,
-    color: problem ? context.bad : context.agentMark,
-  );
+  Widget build(BuildContext context) {
+    final color = problem ? context.bad : context.agentMark;
+    return icon == null
+        ? _WrittenLine(size: size, color: color, working: working)
+        : Icon(icon, size: size, color: color);
+  }
 }
 
 /// A small dot for whether an assistant is there: green when connected,
@@ -182,6 +214,9 @@ class AgentPresenceChip extends StatelessWidget {
   final String? tooltip;
   final IconData? icon;
   final VoidCallback? onPressed;
+
+  /// Whether the assistant is at work now: the mark then moves.
+  final bool working;
   const AgentPresenceChip(
     this.label, {
     super.key,
@@ -189,6 +224,7 @@ class AgentPresenceChip extends StatelessWidget {
     this.tooltip,
     this.icon,
     this.onPressed,
+    this.working = false,
   });
 
   @override
@@ -211,7 +247,7 @@ class AgentPresenceChip extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                AgentMark(size: 12, icon: icon),
+                AgentMark(size: 12, icon: icon, working: working),
                 const SizedBox(width: 6),
                 AgentPresenceDot(presence),
                 const SizedBox(width: 6),
@@ -247,12 +283,16 @@ class AgentTag extends StatelessWidget {
   /// words turn to the app's error colour.
   final bool problem;
   final IconData? icon;
+
+  /// Whether the assistant is at work on this now: the mark then moves.
+  final bool working;
   const AgentTag(
     this.label, {
     super.key,
     this.compact = false,
     this.problem = false,
     this.icon,
+    this.working = false,
   });
 
   @override
@@ -269,7 +309,12 @@ class AgentTag extends StatelessWidget {
             color: context.agentSoft,
             shape: BoxShape.circle,
           ),
-          child: AgentMark(size: 12, problem: problem, icon: icon),
+          child: AgentMark(
+            size: 12,
+            problem: problem,
+            icon: icon,
+            working: working,
+          ),
         ),
       );
     }
@@ -282,7 +327,7 @@ class AgentTag extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          AgentMark(size: 12, problem: problem, icon: icon),
+          AgentMark(size: 12, problem: problem, icon: icon, working: working),
           const SizedBox(width: 4),
           Flexible(
             child: Text(
@@ -312,6 +357,10 @@ class AgentWorkChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (fill, ink) = _tones(context, state);
+    // In a line that already moves, this mark stands still: one thing
+    // moves at a time.
+    final moving =
+        context.dependOnInheritedWidgetOfExactType<_MovesAlready>() == null;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
@@ -321,7 +370,7 @@ class AgentWorkChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon ?? _glyphOf(state), size: 12, color: ink),
+          _stateMark(state, ink, icon, moving: moving),
           const SizedBox(width: 4),
           Flexible(
             child: Text(
@@ -335,6 +384,13 @@ class AgentWorkChip extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Says that the line around a chip shows the moving mark itself.
+class _MovesAlready extends InheritedWidget {
+  const _MovesAlready({required super.child});
+  @override
+  bool updateShouldNotify(_MovesAlready old) => false;
 }
 
 /// One thing an assistant did or asked for, as a line of a list.
@@ -399,7 +455,7 @@ class _AgentWorkRowState extends State<AgentWorkRow> {
             SizedBox(width: 44, child: Text(w.time!, style: context.caption)),
           Padding(
             padding: const EdgeInsets.only(top: 3, right: 8),
-            child: Icon(_glyphOf(w.state), size: 12, color: ink),
+            child: _stateMark(w.state, ink, null),
           ),
           Expanded(
             child: Column(
@@ -414,7 +470,9 @@ class _AgentWorkRowState extends State<AgentWorkRow> {
                 if (spoken)
                   Padding(
                     padding: const EdgeInsets.only(top: 3),
-                    child: AgentWorkChip(w.state, label: w.stateLabel),
+                    child: _MovesAlready(
+                      child: AgentWorkChip(w.state, label: w.stateLabel),
+                    ),
                   ),
               ],
             ),
@@ -679,4 +737,204 @@ class AgentAsk extends StatelessWidget {
       ),
     ),
   );
+}
+
+// ---------------------------------------------------------------------
+// The written line.
+
+/// Drawings in one round of writing, and how long each stays.
+const _drawings = 16;
+const _drawingTime = Duration(milliseconds: 125);
+
+/// One take of the line by hand: how far it strays from its path, how its
+/// weight swells, and the shape of the tip. Each is a few sine waves, as
+/// (size, turns, start).
+typedef _Take = ({
+  List<(double, double, double)> line,
+  List<(double, double, double)> weight,
+  List<(double, double, double)> tip,
+});
+
+/// Four takes. A still mark is the first; a moving one is drawn from each
+/// in turn, so the line breathes as a line redrawn by hand does.
+const List<_Take> _takes = [
+  (
+    line: [(0.6952, 1, 2.3244), (0.3926, 2, 3.8050), (0.2878, 4, 1.6295)],
+    weight: [(0.7990, 2, 2.2876), (0.4461, 3, 4.8184)],
+    tip: [(0.9824, 1, 0.5754), (0.3473, 2, 4.6241), (0.2592, 4, 1.5807)],
+  ),
+  (
+    line: [(0.9623, 1, 1.6325), (0.3985, 2, 5.4796), (0.2476, 3, 0.1695)],
+    weight: [(0.6974, 1, 1.5461), (0.4653, 3, 5.8203)],
+    tip: [(0.7295, 1, 2.4807), (0.2889, 2, 2.2976), (0.1861, 3, 0.2356)],
+  ),
+  (
+    line: [(0.8728, 1, 5.8766), (0.4041, 2, 3.9648), (0.2233, 3, 6.1731)],
+    weight: [(0.9913, 1, 5.5292), (0.3756, 3, 2.5563)],
+    tip: [(0.7898, 2, 0.8960), (0.2819, 3, 3.0318), (0.2561, 4, 4.3390)],
+  ),
+  (
+    line: [(0.9655, 1, 2.7578), (0.3355, 3, 2.3900), (0.2325, 4, 5.5058)],
+    weight: [(0.8469, 1, 2.8681), (0.4127, 3, 4.6107)],
+    tip: [(0.8088, 2, 6.0348), (0.3340, 3, 0.6921), (0.1824, 4, 5.1218)],
+  ),
+];
+
+double _waves(List<(double, double, double)> waves, double at) {
+  var sum = 0.0;
+  for (final (size, turns, start) in waves) {
+    sum += size * math.sin(turns * at + start);
+  }
+  return sum;
+}
+
+double _ease(double t) => .5 - .5 * math.cos(math.pi * t);
+
+/// The assistant's mark: a line written by hand. At rest it is the whole
+/// line; at work it is written in, held a moment and taken up from its
+/// start, eight drawings a second.
+class _WrittenLine extends StatefulWidget {
+  final double size;
+  final Color color;
+  final bool working;
+  const _WrittenLine({
+    required this.size,
+    required this.color,
+    required this.working,
+  });
+  @override
+  State<_WrittenLine> createState() => _WrittenLineState();
+}
+
+class _WrittenLineState extends State<_WrittenLine> {
+  // A timer, not a ticker: the mark changes eight times a second, and a
+  // page that shows it still comes to rest between two drawings.
+  Timer? _timer;
+  var _drawing = 0;
+
+  void _sync() {
+    final moves =
+        widget.working &&
+        TickerMode.valuesOf(context).enabled &&
+        !MediaQuery.disableAnimationsOf(context);
+    if (moves == (_timer != null)) return;
+    if (moves) {
+      _timer = Timer.periodic(_drawingTime, (_) {
+        setState(() => _drawing = (_drawing + 1) % _drawings);
+      });
+    } else {
+      _timer?.cancel();
+      _timer = null;
+      _drawing = 0;
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(_WrittenLine old) {
+    super.didUpdateWidget(old);
+    _sync();
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final moving = _timer != null;
+    return SizedBox.square(
+      dimension: widget.size,
+      child: RepaintBoundary(
+        child: CustomPaint(
+          painter: _WrittenLinePainter(
+            widget.color,
+            phase: moving ? _drawing / _drawings : null,
+            take: moving ? (_drawing ~/ 2) % _takes.length : 0,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Draws the line on a square of 24 units, scaled to the size it is given.
+class _WrittenLinePainter extends CustomPainter {
+  final Color color;
+
+  /// How far through one round of writing, from 0 to 1; null at rest.
+  final double? phase;
+  final int take;
+  const _WrittenLinePainter(this.color, {required this.phase, this.take = 0});
+
+  static Offset _path(double u) => Offset(
+    3.4 + 17.2 * u,
+    12.6 + 3.9 * math.sin(2 * math.pi * 1.25 * u + .4) * (1 - .25 * u),
+  );
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.shortestSide / 24;
+    final hand = _takes[take];
+    var from = 0.0, to = 1.0;
+    if (phase case final phase?) {
+      if (phase < .55) {
+        to = _ease(phase / .55);
+      } else if (phase >= .7) {
+        from = _ease((phase - .7) / .3);
+      }
+    }
+    final steps = math.max(2, (60 * (to - from)).floor());
+    final us = [
+      for (var k = 0; k <= steps; k++) from + (to - from) * k / steps,
+    ];
+    final on = [for (final u in us) _path(u)];
+    // Each point strays a little to the side of the path, by where it is
+    // on the whole line, so a piece of the line strays as the whole does.
+    final points = <Offset>[];
+    for (var i = 0; i <= steps; i++) {
+      final along = on[math.min(steps, i + 1)] - on[math.max(0, i - 1)];
+      final length = along.distance == 0 ? 1.0 : along.distance;
+      final aside = Offset(along.dy / length, -along.dx / length);
+      points.add(
+        (on[i] + aside * (_waves(hand.line, 2 * math.pi * us[i]) * .4)) * s,
+      );
+    }
+    final pen = Paint()
+      ..color = color
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke
+      ..isAntiAlias = true;
+    for (var i = 0; i < steps; i++) {
+      final swell =
+          1 + .10 * _waves(hand.weight, 2 * math.pi * i / (steps + 1));
+      pen.strokeWidth = 2.3 * swell * s;
+      canvas.drawLine(points[i], points[i + 1], pen);
+    }
+    // The pen's tip: a dab that is nearly round, never quite.
+    final tip = Path();
+    for (var k = 0; k < 40; k++) {
+      final a = 2 * math.pi * k / 40;
+      final r = 2.15 * (1 + .15 * _waves(hand.tip, a)) * s;
+      final at = points.last + Offset(math.cos(a), math.sin(a)) * r;
+      k == 0 ? tip.moveTo(at.dx, at.dy) : tip.lineTo(at.dx, at.dy);
+    }
+    canvas.drawPath(
+      tip..close(),
+      Paint()
+        ..color = color
+        ..isAntiAlias = true,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_WrittenLinePainter old) =>
+      old.color != color || old.phase != phase || old.take != take;
 }

@@ -22,6 +22,22 @@ Color? _fillAround(WidgetTester tester, Finder inside) {
 Color? _ink(WidgetTester tester, String text) =>
     tester.widget<Text>(find.text(text)).style?.color;
 
+/// The written lines on the page, as they are painted now.
+List<CustomPainter> _lines(WidgetTester tester) => [
+  for (final paint in tester.widgetList<CustomPaint>(
+    find.descendant(
+      of: find.byWidgetPredicate(
+        (w) => w.runtimeType.toString() == '_WrittenLine',
+      ),
+      matching: find.byType(CustomPaint),
+    ),
+  ))
+    paint.painter!,
+];
+
+/// The colour a written line is drawn in.
+Color _inkOf(CustomPainter line) => (line as dynamic).color as Color;
+
 void main() {
   test('every state has its own words, and two of them are open', () {
     expect(
@@ -258,9 +274,84 @@ void main() {
       tester.getSize(find.byTooltip('Assistant drafted')),
       const Size(20, 20),
     );
-    final marks = tester.widgetList<Icon>(find.byType(Icon)).toList();
-    expect(marks.map((i) => i.icon).toSet(), {agentGlyph});
-    expect(marks.map((i) => i.color), [c.agentMark, c.agentMark, c.bad]);
+    // The mark is the written line, not a glyph from the font.
+    expect(find.byType(Icon), findsNothing);
+    final marks = tester.widgetList<AgentMark>(find.byType(AgentMark));
+    expect(marks.map((m) => m.problem), [false, false, true]);
+    expect(_lines(tester).map(_inkOf), [c.agentMark, c.agentMark, c.bad]);
+  });
+
+  testWidgets('the mark is a still line until the assistant works', (
+    tester,
+  ) async {
+    await tester.pumpWidget(app(const Center(child: AgentMark(size: 17))));
+    expect(tester.getSize(find.byType(AgentMark)), const Size(17, 17));
+    final still = _lines(tester).single;
+    await tester.pump(const Duration(seconds: 1));
+    expect(_lines(tester).single.shouldRepaint(still), isFalse);
+
+    await tester.pumpWidget(
+      app(const Center(child: AgentMark(size: 17, working: true))),
+    );
+    expect(tester.getSize(find.byType(AgentMark)), const Size(17, 17));
+    var last = _lines(tester).single;
+    var drawings = 0;
+    // Two seconds are one whole round of writing: every drawing is drawn.
+    for (var i = 0; i < 16; i++) {
+      await tester.pump(const Duration(milliseconds: 125));
+      final now = _lines(tester).single;
+      if (now.shouldRepaint(last)) drawings++;
+      last = now;
+    }
+    expect(drawings, 16);
+    expect(tester.takeException(), isNull);
+
+    // It goes back to the still line when the work is over.
+    await tester.pumpWidget(app(const Center(child: AgentMark(size: 17))));
+    final rested = _lines(tester).single;
+    expect(rested.shouldRepaint(still), isFalse);
+    await tester.pump(const Duration(seconds: 1));
+    expect(_lines(tester).single.shouldRepaint(rested), isFalse);
+  });
+
+  testWidgets('a page with a working mark still comes to rest', (tester) async {
+    await tester.pumpWidget(
+      app(
+        const Column(
+          children: [
+            AgentPresenceChip('Claude Code, reading', working: true),
+            AgentTag('Assistant at work', working: true),
+            AgentTag('Assistant at work', compact: true, working: true),
+            AgentWorkChip(AgentWork.working),
+            AgentWorkRow('Reading the album', state: AgentWork.working),
+          ],
+        ),
+      ),
+    );
+    expect(find.byType(Icon), findsNothing);
+    // The line of a list has two: the one that moves, and a still one in
+    // its "Working" pill.
+    expect(_lines(tester), hasLength(6));
+    // A test that waits for the page to settle is not held up by the mark.
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('only work under way moves', (tester) async {
+    await tester.pumpWidget(
+      app(
+        Column(
+          children: [
+            for (final state in AgentWork.values) AgentWorkChip(state),
+            const AgentWorkChip(AgentWork.working, icon: glyph),
+          ],
+        ),
+      ),
+    );
+    // One line for the work under way; a glyph for every other state, and
+    // for an app that brings its own.
+    expect(_lines(tester), hasLength(1));
+    expect(find.byType(Icon), findsNWidgets(AgentWork.values.length));
   });
 
   testWidgets('the mark takes an app\'s own glyph', (tester) async {
@@ -448,5 +539,32 @@ void main() {
       ),
     );
     expect(box.duration, Duration.zero);
+  });
+
+  testWidgets('the working mark stands still when asked for no motion', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(disableAnimations: true),
+        child: app(const AgentMark(working: true)),
+      ),
+    );
+    final still = _lines(tester).single;
+    await tester.pump(const Duration(seconds: 1));
+    expect(_lines(tester).single.shouldRepaint(still), isFalse);
+  });
+
+  testWidgets('a mark that is off stage does not run', (tester) async {
+    Widget page(bool enabled) => app(
+      TickerMode(enabled: enabled, child: const AgentMark(working: true)),
+    );
+    await tester.pumpWidget(page(false));
+    final still = _lines(tester).single;
+    await tester.pump(const Duration(seconds: 1));
+    expect(_lines(tester).single.shouldRepaint(still), isFalse);
+    await tester.pumpWidget(page(true));
+    await tester.pump(const Duration(milliseconds: 130));
+    expect(_lines(tester).single.shouldRepaint(still), isTrue);
   });
 }

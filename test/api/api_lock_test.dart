@@ -18,6 +18,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:paper_clay/agent.dart';
 import 'package:paper_clay/agent.dart' as agent;
+import 'package:paper_clay/agent_rules.dart';
+import 'package:paper_clay/agent_rules.dart' as agent_rules;
 import 'package:paper_clay/common.dart' as common;
 import 'package:paper_clay/icon_font.dart' as icon_font;
 import 'package:paper_clay/kit.dart' as kit;
@@ -617,5 +619,46 @@ void main() {
     expect(edge.resolve({WidgetState.focused}).border?.bottom.width, 0);
     // It is imported by name, and can be imported with a prefix.
     expect(surfaces.dialogScrim, dialogScrim);
+  });
+
+  // ---- 0.4.1: the working mark, and agent_rules.dart by name -------------
+
+  test('the working mark is asked for the way 0.4.1 did', () {
+    const key = ValueKey('k');
+    final marks = <Widget>[
+      const AgentMark(key: key, size: 17, problem: true, working: true),
+      const AgentPresenceChip('label', working: true),
+      const AgentTag('label', compact: true, working: true),
+    ];
+    expect(marks, hasLength(3));
+  });
+
+  test('the rules library is still called the way 0.4.1 was', () {
+    final handles = AgentHandles<String>('a');
+    final String prefix = handles.prefix;
+    final String name = handles.of('one');
+    final String? found = handles.find(name);
+    handles.forget('one');
+    final bool retired = handles.retired(name);
+    expect((prefix, name, found, retired), ('a', 'a0', 'one', true));
+
+    final revisions = AgentRevisions<String>();
+    final int first = revisions.of('one');
+    final int bumped = revisions.bump('one');
+    final int raised = revisions.raise('one', 7);
+    final bool current = revisions.current('one', 7);
+    expect((first, bumped, raised, current), (0, 1, 7, true));
+
+    final queue = AgentQueue<int>();
+    queue.add(1);
+    queue.add(2);
+    final Iterable<int> waiting = queue;
+    final bool removed = queue.remove(1);
+    final int left = queue.settle((item) => item == 2);
+    final List<int> rest = queue.clear();
+    expect((waiting.length, removed, left), (0, true, 1));
+    expect(rest, isEmpty);
+    // It is imported by name, and can be imported with a prefix.
+    expect(agent_rules.AgentQueue<int>().isEmpty, isTrue);
   });
 }
