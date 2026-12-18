@@ -495,12 +495,15 @@ extension Tokens on BuildContext {
   Color get stroke => res.cardStrokeColorDefault;
   Color get divider => res.dividerStrokeColorDefault;
   Color get chrome => res.solidBackgroundFillColorBase;
-  Color get layer => res.layerFillColorDefault;
   Color get card => res.cardBackgroundFillColorDefault;
   Color get subtle => res.subtleFillColorSecondary;
 
-  /// Paper stays paper in both themes; dark mode only dims it slightly.
-  Color get paper => dark ? const Color(0xffe8e5dd) : const Color(0xfffbf9f4);
+  /// The sheet under a scan or a print. Paper stays paper in both themes;
+  /// dark mode only dims it slightly. (The page the app's own content sits
+  /// on is `pageFill`, in kit.dart.)
+  Color get sheet => dark ? const Color(0xffe8e5dd) : const Color(0xfffbf9f4);
+
+  /// The mark on something an assistant did or proposes, and its soft fill.
   Color get agentMark =>
       dark ? const Color(0xffe3b657) : const Color(0xff8a6410);
   Color get agentSoft =>
@@ -520,7 +523,4 @@ extension Tokens on BuildContext {
     fontFamilyFallback: const ['Consolas', 'Courier New'],
     fontSize: 13,
   );
-
-  /// Storage keys such as ALBUM or LABEL · PUBLISHER beside a field name.
-  TextStyle get tagKey => caption.copyWith(letterSpacing: .3);
 }

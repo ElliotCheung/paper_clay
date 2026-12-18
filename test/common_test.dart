@@ -42,7 +42,6 @@ void main() {
               const Panel(child: Text('panel')),
               for (final tone in ChipTone.values)
                 Hint('hint ${tone.name}', icon: _glyph, tone: tone),
-              const FieldLabel('Work', 'WORK'),
               iconLabel(_glyph, 'with an icon'),
               const Prose(child: Text('prose')),
               const SizedBox(

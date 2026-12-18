@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter/services.dart';
 
+import 'common.dart';
 import 'theme.dart';
 
 /// The pieces the apps are laid out with: a named sidebar, a start box,
@@ -45,6 +46,12 @@ extension KitTokens on BuildContext {
       titleStyle.copyWith(fontSize: size, height: 1.25);
 }
 
+/// How long a small change of state takes: none at all when the system asks
+/// for no motion.
+Duration _quick(BuildContext context) => MediaQuery.disableAnimationsOf(context)
+    ? Duration.zero
+    : const Duration(milliseconds: 140);
+
 /// Window-wide shortcuts that still work when nothing has the focus. When
 /// a focused control leaves the tree, the focus falls to the route, where no
 /// shortcut hears a key; this takes it back.
@@ -56,6 +63,26 @@ class ShortcutScope extends StatefulWidget {
 
   @override
   State<ShortcutScope> createState() => _ShortcutScopeState();
+}
+
+/// One stop for a screen reader. The role and the state come from here, the
+/// label and the tap from the control inside, and the two are read together,
+/// not as a nameless button followed by its own text.
+class _Role extends StatelessWidget {
+  final bool? selected, enabled;
+  final VoidCallback? onTap;
+  final Widget child;
+  const _Role({this.selected, this.enabled, this.onTap, required this.child});
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Semantics(
+      button: true,
+      selected: selected,
+      enabled: enabled,
+      onTap: onTap,
+      child: child,
+    ),
+  );
 }
 
 class _ShortcutScopeState extends State<ShortcutScope> {
@@ -252,8 +279,7 @@ class SideRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final row = Semantics(
-      button: true,
+    final row = _Role(
       selected: selected,
       child: HoverButton(
         onPressed: onPressed,
@@ -369,8 +395,7 @@ class SideItem extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
+  Widget build(BuildContext context) => _Role(
     selected: selected,
     child: GestureDetector(
       onSecondaryTapUp: onSecondary == null
@@ -464,8 +489,7 @@ class Segmented<T> extends StatelessWidget {
       children: [
         for (final (value, label) in items)
           Expanded(
-            child: Semantics(
-              button: true,
+            child: _Role(
               selected: value == selected,
               child: HoverButton(
                 key: keyPrefix == null ? null : ValueKey('$keyPrefix-$value'),
@@ -508,7 +532,12 @@ class Segmented<T> extends StatelessWidget {
 
 /// The start box: one field for what you bring, its tools under it, and
 /// the button that goes.
-class AskBox extends StatelessWidget {
+///
+/// Enter goes. With [maxLines] above one the field grows as lines are added
+/// and Shift+Enter starts a new line. The button is off while the field is
+/// empty, unless [submitWhenEmpty] says an empty box still means something
+/// (opening a picker, say).
+class AskBox extends StatefulWidget {
   final TextEditingController controller;
   final String placeholder;
   final List<Widget> tools;
@@ -518,6 +547,18 @@ class AskBox extends StatelessWidget {
 
   /// What has been chosen so far, shown between the field and the tools.
   final Widget? chosen;
+
+  /// The field's focus, when the page moves it (a shortcut that jumps to
+  /// the box). The box keeps its own otherwise.
+  final FocusNode? focusNode;
+  final bool autofocus;
+
+  /// The field is [minLines] tall and grows to [maxLines] before it scrolls.
+  /// One line (the default) is a box for a path or a short question.
+  final int minLines, maxLines;
+
+  /// Whether [onSubmit] also runs on an empty field.
+  final bool submitWhenEmpty;
   const AskBox({
     super.key,
     required this.controller,
@@ -527,13 +568,90 @@ class AskBox extends StatelessWidget {
     this.onSubmit,
     this.submitTooltip = 'Go',
     this.chosen,
-  });
+    this.focusNode,
+    this.autofocus = false,
+    this.minLines = 1,
+    this.maxLines = 1,
+    this.submitWhenEmpty = false,
+  }) : assert(minLines >= 1 && maxLines >= minLines);
 
   @override
-  Widget build(BuildContext context) => Container(
+  State<AskBox> createState() => _AskBoxState();
+}
+
+class _AskBoxState extends State<AskBox> {
+  FocusNode? _own;
+  FocusNode get _focus => widget.focusNode ?? (_own ??= FocusNode());
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(_focusChanged);
+  }
+
+  @override
+  void didUpdateWidget(AskBox old) {
+    super.didUpdateWidget(old);
+    if (old.focusNode == widget.focusNode) return;
+    (old.focusNode ?? _own)?.removeListener(_focusChanged);
+    _focus.addListener(_focusChanged);
+  }
+
+  @override
+  void dispose() {
+    (widget.focusNode ?? _own)?.removeListener(_focusChanged);
+    _own?.dispose();
+    super.dispose();
+  }
+
+  void _focusChanged() => setState(() {});
+
+  bool get _ready =>
+      widget.onSubmit != null &&
+      (widget.submitWhenEmpty || widget.controller.text.trim().isNotEmpty);
+
+  void _submit() {
+    if (_ready) widget.onSubmit!();
+  }
+
+  /// In a field of several lines Enter still goes; Shift+Enter (or any
+  /// other modifier) is left to the field, which starts a new line.
+  KeyEventResult _key(FocusNode node, KeyEvent event) {
+    if (widget.maxLines == 1 || event is! KeyDownEvent) {
+      return KeyEventResult.ignored;
+    }
+    if (event.logicalKey != LogicalKeyboardKey.enter &&
+        event.logicalKey != LogicalKeyboardKey.numpadEnter) {
+      return KeyEventResult.ignored;
+    }
+    final keys = HardwareKeyboard.instance;
+    if (keys.isShiftPressed ||
+        keys.isControlPressed ||
+        keys.isAltPressed ||
+        keys.isMetaPressed) {
+      return KeyEventResult.ignored;
+    }
+    // An input method is still composing: this Enter picks its candidate.
+    if (widget.controller.value.composing.isValid) {
+      return KeyEventResult.ignored;
+    }
+    _submit();
+    return KeyEventResult.handled;
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedContainer(
+    duration: _quick(context),
+    curve: Curves.easeOut,
     decoration: BoxDecoration(
       color: context.card,
-      border: Border.all(color: context.stroke),
+      // The box's own edge says where typing goes; the field inside it
+      // has no box to say it with.
+      border: Border.all(
+        color: _focus.hasFocus
+            ? context.res.controlStrongStrokeColorDefault
+            : context.stroke,
+      ),
       borderRadius: BorderRadius.circular(16),
       boxShadow: [
         BoxShadow(
@@ -550,36 +668,52 @@ class AskBox extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextBox(
-          controller: controller,
-          placeholder: placeholder,
-          style: context.bodyLarge,
-          placeholderStyle: context.bodyLarge.copyWith(color: context.text3),
-          padding: const EdgeInsets.fromLTRB(8, 8, 8, 10),
-          decoration: _bare,
-          foregroundDecoration: _bare,
-          highlightColor: const Color(0x00000000),
-          unfocusedColor: const Color(0x00000000),
-          onSubmitted: onSubmit == null ? null : (_) => onSubmit!(),
+        Focus(
+          canRequestFocus: false,
+          skipTraversal: true,
+          onKeyEvent: _key,
+          child: TextBox(
+            controller: widget.controller,
+            focusNode: _focus,
+            autofocus: widget.autofocus,
+            minLines: widget.minLines,
+            maxLines: widget.maxLines,
+            placeholder: widget.placeholder,
+            style: context.bodyLarge,
+            placeholderStyle: context.bodyLarge.copyWith(color: context.text3),
+            padding: const EdgeInsets.fromLTRB(8, 8, 8, 10),
+            decoration: _bare,
+            foregroundDecoration: _bare,
+            highlightColor: const Color(0x00000000),
+            unfocusedColor: const Color(0x00000000),
+            onSubmitted: widget.maxLines == 1 ? (_) => _submit() : null,
+          ),
         ),
-        if (chosen != null)
+        if (widget.chosen != null)
           Padding(
             padding: const EdgeInsets.fromLTRB(8, 0, 0, 10),
-            child: chosen,
+            child: widget.chosen,
           ),
         Padding(
           padding: const EdgeInsets.only(left: 8),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Expanded(child: Wrap(spacing: 8, runSpacing: 8, children: tools)),
+              Expanded(
+                child: Wrap(spacing: 8, runSpacing: 8, children: widget.tools),
+              ),
               const SizedBox(width: 8),
               Tooltip(
-                message: submitTooltip,
+                message: widget.submitTooltip,
+                // The button follows the text: off while there is nothing
+                // to go with.
                 child: ListenableBuilder(
-                  listenable: controller,
-                  builder: (context, _) =>
-                      _SendButton(icon: submitIcon, onPressed: onSubmit),
+                  listenable: widget.controller,
+                  builder: (context, _) => _SendButton(
+                    icon: widget.submitIcon,
+                    label: widget.submitTooltip,
+                    onPressed: _ready ? widget.onSubmit : null,
+                  ),
                 ),
               ),
             ],
@@ -592,28 +726,39 @@ class AskBox extends StatelessWidget {
 
 class _SendButton extends StatelessWidget {
   final IconData icon;
+  final String label;
   final VoidCallback? onPressed;
-  const _SendButton({required this.icon, required this.onPressed});
+  const _SendButton({
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+  });
   @override
-  Widget build(BuildContext context) => HoverButton(
-    onPressed: onPressed,
-    builder: (context, states) => FocusBorder(
-      focused: states.isFocused,
-      child: Container(
-        width: 34,
-        height: 34,
-        decoration: BoxDecoration(
-          color: onPressed == null
-              ? context.sunken
-              : states.isHovered
-              ? context.accent.withValues(alpha: .88)
-              : context.accent,
-          borderRadius: BorderRadius.circular(10),
-        ),
-        child: Icon(
-          icon,
-          size: 17,
-          color: onPressed == null ? context.text3 : context.onAccent,
+  Widget build(BuildContext context) => _Role(
+    enabled: onPressed != null,
+    child: HoverButton(
+      onPressed: onPressed,
+      semanticLabel: label,
+      builder: (context, states) => FocusBorder(
+        focused: states.isFocused,
+        child: Container(
+          width: 34,
+          height: 34,
+          decoration: BoxDecoration(
+            color: onPressed == null
+                ? context.sunken
+                : states.isPressed
+                ? context.accent.withValues(alpha: .76)
+                : states.isHovered
+                ? context.accent.withValues(alpha: .88)
+                : context.accent,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Icon(
+            icon,
+            size: 17,
+            color: onPressed == null ? context.text3 : context.onAccent,
+          ),
         ),
       ),
     ),
@@ -751,6 +896,9 @@ class EvidencePanel extends StatelessWidget {
 
 /// The work on the left, a panel on the right, and a handle between them
 /// that drags the panel wider or narrower.
+///
+/// The work keeps its state when the panel opens and closes. In a window
+/// too narrow for both, the panel covers the work until it is closed.
 class SplitWithPanel extends StatefulWidget {
   final Widget child;
   final Widget? panel;
@@ -768,30 +916,91 @@ class SplitWithPanel extends StatefulWidget {
 }
 
 class _SplitWithPanelState extends State<SplitWithPanel> {
+  // The work moves in the tree when the panel comes and goes; the key
+  // carries its state across.
+  final _workKey = GlobalKey(debugLabel: 'split work');
   late double _width = widget.initial;
+  var _hot = false, _dragging = false;
+
+  static const _handle = 10.0;
+
+  /// The work keeps this much while there is room for it, and never less
+  /// than [_workLeast]; the panel is never narrower than [_panelLeast].
+  static const _work = 380.0, _workLeast = 160.0, _panelLeast = 240.0;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
+      final work = KeyedSubtree(key: _workKey, child: widget.child);
       final panel = widget.panel;
-      if (panel == null) return widget.child;
-      // The work keeps at least 380 px.
-      final most = (constraints.maxWidth - 380).clamp(240.0, widget.max);
-      final width = _width.clamp(widget.min.clamp(240.0, most), most);
+      if (panel == null) return work;
+      final all = constraints.maxWidth;
+      final room = all - _handle;
+      final cover = room < _panelLeast + _workLeast;
+      var most = (all - _work).clamp(
+        _panelLeast,
+        widget.max < _panelLeast ? _panelLeast : widget.max,
+      );
+      if (most > room - _workLeast) most = room - _workLeast;
+      if (most < _panelLeast) most = _panelLeast;
+      final width = _width.clamp(widget.min.clamp(_panelLeast, most), most);
+      final strong = _hot || _dragging;
       return Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(child: widget.child),
-          MouseRegion(
-            cursor: SystemMouseCursors.resizeLeftRight,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onHorizontalDragUpdate: (d) =>
-                  setState(() => _width = width - d.delta.dx),
-              child: const SizedBox(width: 10),
+          Expanded(
+            // Covered, the work is laid out at a width it can live with
+            // and not painted.
+            child: Offstage(
+              offstage: cover,
+              child: OverflowBox(
+                alignment: AlignmentDirectional.centerStart,
+                minWidth: cover ? _work : null,
+                maxWidth: cover ? _work : null,
+                child: work,
+              ),
             ),
           ),
-          SizedBox(width: width, child: panel),
+          if (!cover)
+            Semantics(
+              label: 'Resize the panel',
+              child: MouseRegion(
+                cursor: SystemMouseCursors.resizeLeftRight,
+                onEnter: (_) => setState(() => _hot = true),
+                onExit: (_) => setState(() => _hot = false),
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onHorizontalDragStart: (_) =>
+                      setState(() => _dragging = true),
+                  onHorizontalDragUpdate: (d) =>
+                      setState(() => _width = width - d.delta.dx),
+                  onHorizontalDragEnd: (_) => setState(() => _dragging = false),
+                  onHorizontalDragCancel: () =>
+                      setState(() => _dragging = false),
+                  child: SizedBox(
+                    width: _handle,
+                    child: Center(
+                      // The grab mark: faint at rest, ink under the pointer.
+                      child: AnimatedContainer(
+                        duration: _quick(context),
+                        curve: Curves.easeOut,
+                        width: 3,
+                        height: strong ? 44 : 32,
+                        decoration: BoxDecoration(
+                          color: strong ? context.text3 : context.stroke,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          SizedBox(
+            key: const ValueKey('split-panel'),
+            width: cover ? all : width,
+            child: panel,
+          ),
         ],
       );
     },
@@ -888,6 +1097,7 @@ class _Palette extends StatefulWidget {
 class _PaletteState extends State<_Palette> {
   final _query = TextEditingController();
   final _scroll = ScrollController();
+  final _rowKeys = <PaletteItem, GlobalKey>{};
   var _at = 0;
 
   static const _most = 40;
@@ -919,15 +1129,39 @@ class _PaletteState extends State<_Palette> {
     super.dispose();
   }
 
-  void _move(int by, int count) {
-    if (count == 0) return;
-    setState(() => _at = (_at + by).clamp(0, count - 1));
+  void _move(int by, List<PaletteItem> found) {
+    if (found.isEmpty) return;
+    final to = (_at + by).clamp(0, found.length - 1);
+    setState(() => _at = to);
+    // The list follows the selection once the new row is laid out.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scroll.hasClients) return;
+      if (to == 0) {
+        // Back to the very top, so the first group's heading shows too.
+        _scroll.jumpTo(0);
+        return;
+      }
+      final row = _rowKeys[found[to]]?.currentContext;
+      if (row == null) return;
+      Scrollable.ensureVisible(
+        row,
+        alignmentPolicy: by > 0
+            ? ScrollPositionAlignmentPolicy.keepVisibleAtEnd
+            : ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+      );
+    });
+  }
+
+  void _queryChanged() {
+    setState(() => _at = 0);
+    if (_scroll.hasClients) _scroll.jumpTo(0);
   }
 
   @override
   Widget build(BuildContext context) {
     final found = _found;
-    if (_at >= found.length) _at = found.isEmpty ? 0 : found.length - 1;
+    final at = found.isEmpty ? 0 : _at.clamp(0, found.length - 1);
+    final asked = _query.text.trim();
     final rows = <Widget>[];
     String? group;
     for (final (i, item) in found.indexed) {
@@ -945,9 +1179,12 @@ class _PaletteState extends State<_Palette> {
       }
       rows.add(
         _PaletteRow(
+          key: _rowKeys.putIfAbsent(item, GlobalKey.new),
           item: item,
-          on: i == _at,
-          onHover: () => setState(() => _at = i),
+          on: i == at,
+          onHover: () {
+            if (_at != i) setState(() => _at = i);
+          },
           onRun: () => Navigator.pop(context, item.onRun),
         ),
       );
@@ -957,9 +1194,9 @@ class _PaletteState extends State<_Palette> {
       child: CallbackShortcuts(
         bindings: {
           const SingleActivator(LogicalKeyboardKey.arrowDown): () =>
-              _move(1, found.length),
+              _move(1, found),
           const SingleActivator(LogicalKeyboardKey.arrowUp): () =>
-              _move(-1, found.length),
+              _move(-1, found),
           const SingleActivator(LogicalKeyboardKey.escape): () =>
               Navigator.pop(context),
         },
@@ -1004,10 +1241,10 @@ class _PaletteState extends State<_Palette> {
                         foregroundDecoration: _bare,
                         highlightColor: const Color(0x00000000),
                         unfocusedColor: const Color(0x00000000),
-                        onChanged: (_) => setState(() => _at = 0),
+                        onChanged: (_) => _queryChanged(),
                         onSubmitted: (_) {
                           if (found.isEmpty) return;
-                          Navigator.pop(context, found[_at].onRun);
+                          Navigator.pop(context, found[at].onRun);
                         },
                       ),
                     ),
@@ -1021,16 +1258,23 @@ class _PaletteState extends State<_Palette> {
                     ? Padding(
                         padding: const EdgeInsets.all(20),
                         child: Text(
-                          'Nothing matches “${_query.text.trim()}”. Try a '
-                          'shorter word.',
+                          asked.isEmpty
+                              ? 'Nothing to search yet.'
+                              : 'Nothing matches “$asked”. Try a shorter '
+                                    'word.',
                           style: context.bodySecondary,
                         ),
                       )
-                    : ListView(
+                    // At most forty short rows: all of them are built, so
+                    // the list can always scroll to the one selected.
+                    : SingleChildScrollView(
+                        key: const ValueKey('palette-results'),
                         controller: _scroll,
-                        shrinkWrap: true,
                         padding: const EdgeInsets.all(6),
-                        children: rows,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: rows,
+                        ),
                       ),
               ),
             ],
@@ -1046,52 +1290,60 @@ class _PaletteRow extends StatelessWidget {
   final bool on;
   final VoidCallback onHover, onRun;
   const _PaletteRow({
+    super.key,
     required this.item,
     required this.on,
     required this.onHover,
     required this.onRun,
   });
   @override
-  Widget build(BuildContext context) => MouseRegion(
-    onEnter: (_) => onHover(),
-    child: GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onRun,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        decoration: BoxDecoration(
-          color: on ? context.sunken : null,
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Row(
-          children: [
-            SizedBox(
-              width: 20,
-              child: item.icon == null
-                  ? null
-                  : Icon(item.icon, size: 16, color: context.text2),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                item.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+  Widget build(BuildContext context) => _Role(
+    selected: on,
+    onTap: onRun,
+    child: MouseRegion(
+      cursor: SystemMouseCursors.click,
+      // A pointer that moved, not one the list scrolled under: arrow keys
+      // keep the selection while the mouse rests on the list.
+      onHover: (_) => onHover(),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onRun,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          decoration: BoxDecoration(
+            color: on ? context.sunken : null,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Row(
+            children: [
+              SizedBox(
+                width: 20,
+                child: item.icon == null
+                    ? null
+                    : Icon(item.icon, size: 16, color: context.text2),
               ),
-            ),
-            if (item.detail != null) ...[
-              const SizedBox(width: 12),
-              Flexible(
+              const SizedBox(width: 10),
+              Expanded(
                 child: Text(
-                  item.detail!,
+                  item.label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: context.caption.copyWith(color: context.text3),
                 ),
               ),
+              if (item.detail != null) ...[
+                const SizedBox(width: 12),
+                Flexible(
+                  child: Text(
+                    item.detail!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.caption.copyWith(color: context.text3),
+                  ),
+                ),
+              ],
+              if (on) ...[const SizedBox(width: 10), const Kbd('Enter')],
             ],
-            if (on) ...[const SizedBox(width: 10), const Kbd('Enter')],
-          ],
+          ),
         ),
       ),
     ),
@@ -1116,16 +1368,24 @@ class SettingsPane {
 }
 
 /// Settings over whatever you were doing: sections on the left, plain rows
-/// on the right.
+/// on the right. Each pane is built under [PlainSettings], so a
+/// [SettingsCard] in it is a plain row and never a box in a box. In a
+/// narrow window the sections go across the top.
+///
+/// [panes] holds at least one pane.
 Future<void> showSettingsDialog(
   BuildContext context, {
   required List<SettingsPane> panes,
   int initial = 0,
-}) => showDialog<void>(
-  context: context,
-  barrierDismissible: true,
-  builder: (_) => _SettingsDialog(panes: panes, initial: initial),
-);
+}) {
+  assert(panes.isNotEmpty, 'showSettingsDialog needs at least one pane.');
+  if (panes.isEmpty) return Future.value();
+  return showDialog<void>(
+    context: context,
+    barrierDismissible: true,
+    builder: (_) => _SettingsDialog(panes: panes, initial: initial),
+  );
+}
 
 class _SettingsDialog extends StatefulWidget {
   final List<SettingsPane> panes;
@@ -1136,11 +1396,44 @@ class _SettingsDialog extends StatefulWidget {
 }
 
 class _SettingsDialogState extends State<_SettingsDialog> {
-  late var _at = widget.initial.clamp(0, widget.panes.length - 1);
+  // The pane keeps what was typed in it when the window is dragged across
+  // the narrow layout's width.
+  final _bodyKey = GlobalKey(debugLabel: 'settings pane');
+  late var _at = widget.initial;
+
+  /// Under this the dialog has no room for a rail beside the pane.
+  static const _narrow = 520.0;
 
   @override
   Widget build(BuildContext context) {
-    final pane = widget.panes[_at];
+    final at = _at.clamp(0, widget.panes.length - 1);
+    final pane = widget.panes[at];
+    final close = Tooltip(
+      message: 'Close (Esc)',
+      child: IconButton(
+        icon: Icon(_close, size: 16, color: context.text2),
+        onPressed: () => Navigator.pop(context),
+      ),
+    );
+    final description = pane.description == null
+        ? null
+        : Padding(
+            padding: const EdgeInsets.fromLTRB(24, 2, 24, 0),
+            child: Text(
+              pane.description!,
+              style: context.caption.copyWith(color: context.text3),
+            ),
+          );
+    final body = Expanded(
+      child: KeyedSubtree(
+        key: _bodyKey,
+        child: SingleChildScrollView(
+          key: ValueKey('settings-pane-$at'),
+          padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
+          child: PlainSettings(child: Builder(builder: pane.builder)),
+        ),
+      ),
+    );
     return Center(
       child: CallbackShortcuts(
         bindings: {
@@ -1166,83 +1459,182 @@ class _SettingsDialogState extends State<_SettingsDialog> {
               ],
             ),
             clipBehavior: Clip.antiAlias,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Container(
-                  width: 196,
-                  color: context.chrome,
-                  padding: const EdgeInsets.fromLTRB(10, 18, 10, 10),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
-                        child: Text('Settings', style: context.serif(19)),
-                      ),
-                      for (final (i, p) in widget.panes.indexed)
-                        SideRow(
-                          p.label,
-                          key: ValueKey('settings-${p.label}'),
-                          icon: p.icon,
-                          selected: i == _at,
-                          onPressed: () => setState(() => _at = i),
-                        ),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(24, 14, 10, 0),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(pane.label, style: context.serif(19)),
-                            ),
-                            Tooltip(
-                              message: 'Close (Esc)',
-                              child: IconButton(
-                                icon: Icon(
-                                  _close,
-                                  size: 16,
-                                  color: context.text2,
-                                ),
-                                onPressed: () => Navigator.pop(context),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (pane.description != null)
+            child: LayoutBuilder(
+              builder: (context, constraints) => constraints.maxWidth < _narrow
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
                         Padding(
-                          padding: const EdgeInsets.fromLTRB(24, 2, 24, 0),
-                          child: Text(
-                            pane.description!,
-                            style: context.caption.copyWith(
-                              color: context.text3,
-                            ),
+                          padding: const EdgeInsets.fromLTRB(18, 10, 10, 0),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  'Settings',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: context.serif(19),
+                                ),
+                              ),
+                              close,
+                            ],
                           ),
                         ),
-                      Expanded(
-                        child: SingleChildScrollView(
-                          key: ValueKey('settings-pane-$_at'),
-                          padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
-                          child: Builder(builder: pane.builder),
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          padding: const EdgeInsets.fromLTRB(10, 6, 10, 8),
+                          child: Row(
+                            children: [
+                              for (final (i, p) in widget.panes.indexed)
+                                _PaneTab(
+                                  key: ValueKey('settings-${p.label}'),
+                                  pane: p,
+                                  selected: i == at,
+                                  onPressed: () => setState(() => _at = i),
+                                ),
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+                        Container(height: 1, color: context.divider),
+                        ?description,
+                        body,
+                      ],
+                    )
+                  : Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Container(
+                          width: 196,
+                          color: context.chrome,
+                          padding: const EdgeInsets.fromLTRB(10, 18, 0, 0),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  8,
+                                  0,
+                                  18,
+                                  12,
+                                ),
+                                child: Text(
+                                  'Settings',
+                                  style: context.serif(19),
+                                ),
+                              ),
+                              // More sections than the dialog is tall: the
+                              // rail scrolls.
+                              Expanded(
+                                child: SingleChildScrollView(
+                                  padding: const EdgeInsets.only(
+                                    right: 10,
+                                    bottom: 10,
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      for (final (i, p) in widget.panes.indexed)
+                                        SideRow(
+                                          p.label,
+                                          key: ValueKey('settings-${p.label}'),
+                                          icon: p.icon,
+                                          selected: i == at,
+                                          onPressed: () =>
+                                              setState(() => _at = i),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  24,
+                                  14,
+                                  10,
+                                  0,
+                                ),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        pane.label,
+                                        style: context.serif(19),
+                                      ),
+                                    ),
+                                    close,
+                                  ],
+                                ),
+                              ),
+                              ?description,
+                              body,
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
             ),
           ),
         ),
       ),
     );
   }
+}
+
+/// One section of the settings dialog, as a tab across the top of a narrow
+/// window.
+class _PaneTab extends StatelessWidget {
+  final SettingsPane pane;
+  final bool selected;
+  final VoidCallback onPressed;
+  const _PaneTab({
+    super.key,
+    required this.pane,
+    required this.selected,
+    required this.onPressed,
+  });
+  @override
+  Widget build(BuildContext context) => _Role(
+    selected: selected,
+    child: HoverButton(
+      onPressed: onPressed,
+      builder: (context, states) => FocusBorder(
+        focused: states.isFocused,
+        child: Container(
+          height: 32,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          decoration: BoxDecoration(
+            color: selected
+                ? context.sunken
+                : states.isHovered
+                ? context.subtle
+                : null,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(pane.icon, size: 16, color: context.text2),
+              const SizedBox(width: 6),
+              Text(
+                pane.label,
+                style: context.body.copyWith(
+                  fontWeight: selected ? FontWeight.w600 : null,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 /// One plain row of settings: what it is, a line about it, and its control.
@@ -1300,19 +1692,28 @@ class SettingRow extends StatelessWidget {
 // Messages
 
 // One message at a time: a new one takes the place of the last, so quick
-// edits never pile messages on top of each other.
+// edits never pile messages on top of each other. Each app has one window,
+// so one slot serves it.
 OverlayEntry? _messageEntry;
-Timer? _messageTimer;
 
-void _dismissMessage() {
-  _messageTimer?.cancel();
-  _messageTimer = null;
-  _messageEntry?.remove();
+/// Takes away the message that is showing, if there is one: a toast, a
+/// problem, or whatever [showMessage] put up. For a page that makes its
+/// message stale (the thing it spoke of is gone), and for tests.
+void dismissMessage() {
+  final entry = _messageEntry;
+  if (entry == null) return;
   _messageEntry = null;
+  entry
+    ..remove()
+    ..dispose();
 }
 
 /// Shows [builder]'s widget at the bottom of the window for [duration].
 /// `close` takes it away sooner.
+///
+/// The clock waits while the pointer rests on the message, and while a
+/// [PlainError] in it has its details open, so nothing leaves while it is
+/// being read.
 void showMessage(
   BuildContext context, {
   required Widget Function(BuildContext context, VoidCallback close) builder,
@@ -1320,10 +1721,10 @@ void showMessage(
 }) {
   final overlay = Overlay.maybeOf(context, rootOverlay: true);
   if (overlay == null) return;
-  _dismissMessage();
+  dismissMessage();
   late final OverlayEntry entry;
   void close() {
-    if (_messageEntry == entry) _dismissMessage();
+    if (_messageEntry == entry) dismissMessage();
   }
 
   entry = OverlayEntry(
@@ -1332,16 +1733,18 @@ void showMessage(
         alignment: Alignment.bottomCenter,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
-          child: _Appear(
-            // The window closed with the message up: nothing left to time.
+          child: _MessageHost(
+            duration: duration,
+            close: close,
+            // The window closed with the message up: nothing left to show.
             onGone: () {
-              if (_messageEntry == entry) {
-                _messageTimer?.cancel();
-                _messageTimer = null;
-                _messageEntry = null;
-              }
+              if (_messageEntry != entry) return;
+              _messageEntry = null;
+              entry
+                ..remove()
+                ..dispose();
             },
-            child: builder(context, close),
+            builder: builder,
           ),
         ),
       ),
@@ -1349,36 +1752,95 @@ void showMessage(
   );
   _messageEntry = entry;
   overlay.insert(entry);
-  _messageTimer = Timer(duration, close);
 }
 
-class _Appear extends StatefulWidget {
-  final Widget child;
-  final VoidCallback onGone;
-  const _Appear({required this.child, required this.onGone});
+/// Lets what is inside a message stop its clock while it is being read.
+class _MessageScope extends InheritedWidget {
+  final ValueChanged<bool> hold;
+  const _MessageScope({required this.hold, required super.child});
+
+  static void holdIn(BuildContext context, bool held) =>
+      context.getInheritedWidgetOfExactType<_MessageScope>()?.hold(held);
+
   @override
-  State<_Appear> createState() => _AppearState();
+  bool updateShouldNotify(_MessageScope oldWidget) => false;
 }
 
-class _AppearState extends State<_Appear> {
+/// One message on screen: it fades in, counts its time down, and waits
+/// while it is being read.
+class _MessageHost extends StatefulWidget {
+  final Duration duration;
+  final VoidCallback close, onGone;
+  final Widget Function(BuildContext context, VoidCallback close) builder;
+  const _MessageHost({
+    required this.duration,
+    required this.close,
+    required this.onGone,
+    required this.builder,
+  });
+  @override
+  State<_MessageHost> createState() => _MessageHostState();
+}
+
+class _MessageHostState extends State<_MessageHost> {
+  Timer? _timer;
+  var _hovered = false, _held = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _wind();
+  }
+
   @override
   void dispose() {
+    _timer?.cancel();
     widget.onGone();
     super.dispose();
   }
 
+  /// Starts the time over, or stops it while the message is being read.
+  void _wind() {
+    _timer?.cancel();
+    _timer = _hovered || _held ? null : Timer(widget.duration, widget.close);
+  }
+
+  void _hover(bool hovered) {
+    _hovered = hovered;
+    _wind();
+  }
+
+  void _hold(bool held) {
+    _held = held;
+    _wind();
+  }
+
   @override
-  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-    tween: Tween(begin: 0, end: 1),
-    duration: MediaQuery.disableAnimationsOf(context)
-        ? Duration.zero
-        : const Duration(milliseconds: 160),
-    curve: Curves.easeOut,
-    builder: (context, t, child) => Opacity(
-      opacity: t,
-      child: Transform.translate(offset: Offset(0, 8 * (1 - t)), child: child),
+  Widget build(BuildContext context) => _MessageScope(
+    hold: _hold,
+    child: MouseRegion(
+      onEnter: (_) => _hover(true),
+      onExit: (_) => _hover(false),
+      child: Semantics(
+        container: true,
+        liveRegion: true,
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: 1),
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 160),
+          curve: Curves.easeOut,
+          builder: (context, t, child) => Opacity(
+            opacity: t,
+            child: Transform.translate(
+              offset: Offset(0, 8 * (1 - t)),
+              child: child,
+            ),
+          ),
+          child: widget.builder(context, widget.close),
+        ),
+      ),
     ),
-    child: widget.child,
   );
 }
 
@@ -1412,9 +1874,10 @@ class Toast extends StatelessWidget {
   const Toast(this.text, {super.key, this.actionLabel, this.onAction});
   @override
   Widget build(BuildContext context) {
-    // Ink on paper, inverted: the one dark surface in a light window.
-    final bg = context.dark ? const Color(0xfff3f1ea) : const Color(0xff1f1e1b);
-    final fg = context.dark ? const Color(0xff1c1b19) : const Color(0xffffffff);
+    // Ink on paper, inverted: the one dark surface in a light window. The
+    // theme's ink is the fill, under the text a filled button carries.
+    final bg = context.res.textFillColorPrimary;
+    final fg = context.onAccent;
     return Container(
       constraints: const BoxConstraints(maxWidth: 560),
       padding: EdgeInsets.fromLTRB(14, 9, onAction == null ? 14 : 8, 9),
@@ -1437,20 +1900,37 @@ class Toast extends StatelessWidget {
           ),
           if (onAction != null) ...[
             const SizedBox(width: 16),
-            HoverButton(
-              onPressed: onAction,
-              builder: (context, states) => Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: fg.withValues(alpha: states.isHovered ? .26 : .16),
-                  borderRadius: BorderRadius.circular(7),
-                ),
-                child: Text(
-                  actionLabel ?? 'Undo',
-                  style: context.bodyStrong.copyWith(color: fg),
+            _Role(
+              child: HoverButton(
+                onPressed: onAction,
+                builder: (context, states) => FocusBorder(
+                  focused: states.isFocused,
+                  // The ring is drawn on the toast's ink, so it takes the
+                  // toast's own text colour.
+                  style: FocusThemeData(
+                    primaryBorder: BorderSide(color: fg, width: 2),
+                    secondaryBorder: BorderSide(color: bg),
+                  ),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: fg.withValues(
+                        alpha: states.isPressed
+                            ? .34
+                            : states.isHovered
+                            ? .26
+                            : .16,
+                      ),
+                      borderRadius: BorderRadius.circular(7),
+                    ),
+                    child: Text(
+                      actionLabel ?? 'Undo',
+                      style: context.bodyStrong.copyWith(color: fg),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -1462,7 +1942,8 @@ class Toast extends StatelessWidget {
 }
 
 /// Something went wrong, in plain words: what happened, what still works
-/// and what to do. The raw message folds away under Details.
+/// and what to do. The raw message folds away under Details, and a message
+/// showing it stays up while they are open.
 class PlainError extends StatefulWidget {
   final String title;
   final String? help, details;
@@ -1521,7 +2002,12 @@ class _PlainErrorState extends State<PlainError> {
               ...widget.actions,
               if (details != null && details.isNotEmpty)
                 HyperlinkButton(
-                  onPressed: () => setState(() => _open = !_open),
+                  onPressed: () {
+                    setState(() => _open = !_open);
+                    // As a message, it stays for as long as the details
+                    // are open.
+                    _MessageScope.holdIn(context, _open);
+                  },
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -1556,7 +2042,9 @@ class _PlainErrorState extends State<PlainError> {
 }
 
 /// A message that needs reading: a warning or a failure, at the bottom of
-/// the window, in plain words with the raw text folded away.
+/// the window, in plain words with the raw text folded away. It leaves by
+/// itself after a while, but not while its details are open or the pointer
+/// rests on it.
 void showProblem(
   BuildContext context,
   String title, {

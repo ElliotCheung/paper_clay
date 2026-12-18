@@ -1,6 +1,9 @@
-/// The paper-and-clay design language shared by Imprint, Folio and Ember:
-/// the theme, the layout kit, shared page widgets, the icon font and the
-/// window-frame tint. Import this, or one of the libraries it exports.
+/// The paper-and-clay design language shared by Imprint, Folio, Platen and
+/// Ember: the theme, the layout kit, shared page widgets, the icon font and
+/// the window-frame tint. Import this, or one of the libraries it exports.
+///
+/// From 1.0.0 these five exports are the whole of the barrel. A library
+/// added later is imported by name (see "Stability" in the README).
 library;
 
 export 'common.dart';
