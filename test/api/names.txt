@@ -13,6 +13,7 @@ agent.dart  AgentMark
 agent.dart  AgentMark.icon
 agent.dart  AgentMark.problem
 agent.dart  AgentMark.size
+agent.dart  AgentMark.working
 agent.dart  AgentPresence
 agent.dart  AgentPresence.asking
 agent.dart  AgentPresence.connected
@@ -24,6 +25,7 @@ agent.dart  AgentPresenceChip.label
 agent.dart  AgentPresenceChip.onPressed
 agent.dart  AgentPresenceChip.presence
 agent.dart  AgentPresenceChip.tooltip
+agent.dart  AgentPresenceChip.working
 agent.dart  AgentPresenceDot
 agent.dart  AgentPresenceDot.presence
 agent.dart  AgentPresenceDot.size
@@ -38,6 +40,7 @@ agent.dart  AgentTag.compact
 agent.dart  AgentTag.icon
 agent.dart  AgentTag.label
 agent.dart  AgentTag.problem
+agent.dart  AgentTag.working
 agent.dart  AgentTouched
 agent.dart  AgentTouched.active
 agent.dart  AgentTouched.child
@@ -66,6 +69,22 @@ agent.dart  AgentWorkRow.time
 agent.dart  AgentWorkRow.title
 agent.dart  AgentWorkRow.trailing
 agent.dart  agentGlyph
+agent_rules.dart  AgentHandles
+agent_rules.dart  AgentHandles.find
+agent_rules.dart  AgentHandles.forget
+agent_rules.dart  AgentHandles.of
+agent_rules.dart  AgentHandles.prefix
+agent_rules.dart  AgentHandles.retired
+agent_rules.dart  AgentQueue
+agent_rules.dart  AgentQueue.add
+agent_rules.dart  AgentQueue.clear
+agent_rules.dart  AgentQueue.remove
+agent_rules.dart  AgentQueue.settle
+agent_rules.dart  AgentRevisions
+agent_rules.dart  AgentRevisions.bump
+agent_rules.dart  AgentRevisions.current
+agent_rules.dart  AgentRevisions.of
+agent_rules.dart  AgentRevisions.raise
 common.dart  ChipTone
 common.dart  ChipTone.accent
 common.dart  ChipTone.bad

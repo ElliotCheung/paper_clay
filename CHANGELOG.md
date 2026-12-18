@@ -1,5 +1,42 @@
 # Changelog
 
+## 0.5.0 — 2026-12-18
+
+A mark for an assistant that shows when it is working, and the three rules that let it keep working
+while its owner moves about the app. Nothing 0.2.0 to 0.4.0 published has been removed or renamed.
+One thing looks different in every app that moves to this version: the assistant's mark.
+
+### Changed look
+
+- The mark of an assistant is now one line written by hand, with the pen's tip at its end, where it
+  was a robot glyph. `AgentMark`, `AgentPresenceChip`, `AgentTag`, `AgentTouched` and `AgentAsk`
+  all draw it, in the same gold and at the same size as before, so no layout moves.
+- Work under way (`AgentWork.working`) is shown by the line being written again and again, in
+  `AgentWorkChip` and `AgentWorkRow`, where it was a still glyph. In a line of a list only the mark
+  at its start moves.
+- `agentGlyph` is still there and still the robot. An app that wants it back passes
+  `icon: agentGlyph`; a glyph does not move.
+
+### Added
+
+- `working:` on `AgentMark`, `AgentPresenceChip` and `AgentTag`, false unless given. With it the
+  line moves: it says the assistant is on something now. It stands still where the system asks for
+  no motion, and it does not run off stage.
+- `agent_rules.dart`, imported by name (`import 'package:paper_clay/agent_rules.dart';`). Plain
+  Dart that draws nothing:
+  - `AgentHandles`: a short name for each thing an assistant works on, which never moves to
+    another thing and is never used twice.
+  - `AgentRevisions`: a count of changes for each thing, which only goes up, so a change to one
+    thing does not make work on another one stale.
+  - `AgentQueue`: work that waits until the app is free, looked at again in order.
+- The README's "Keeping an assistant's place".
+
+### For whoever writes an app's tests
+
+- The moving mark is driven by a timer of 125 ms, not by a ticker, so `pumpAndSettle` still
+  returns on a page that shows it.
+- A test that looked for `Icon(agentGlyph)` finds none: look for `AgentMark`.
+
 ## 0.4.0 — 2026-12-18
 
 The quiet surfaces every app had drawn for itself, once, and the rules for how the apps speak.

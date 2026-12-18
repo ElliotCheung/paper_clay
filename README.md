@@ -19,7 +19,8 @@ here before it builds a widget of its own: see [paper_clay first](#paper_clay-fi
 | `window_frame.dart` | `WindowFrameTheme`, which tints the native title bar to the app's brightness over the app's own method channel, and `WindowFrame` (`connect`, `setDark`). |
 | `icon_font.dart` | The bundled icon font: Phosphor Icons, regular weight, outlines scaled up by a fifth (`fonts/Phosphor.ttf`, MIT, see `fonts/Phosphor-LICENSE.txt`). `iconFont` is the family name to give `IconData`. |
 | `paper_clay.dart` | Exports all of the above. |
-| `agent.dart` | Since 0.3.0, and imported by name. One look for what an assistant does in an app: `AgentMark` and `agentGlyph`, `AgentPresenceChip` and `AgentPresenceDot`, `AgentTag`, `AgentWork` with `AgentWorkChip` and `AgentWorkRow`, `AgentTouched`, `AgentProposal`, `AgentAsk`. See [Assistant work](#assistant-work). |
+| `agent.dart` | Since 0.3.0, and imported by name. One look for what an assistant does in an app: `AgentMark` (a line written by hand, which moves while the assistant works) and `agentGlyph`, `AgentPresenceChip` and `AgentPresenceDot`, `AgentTag`, `AgentWork` with `AgentWorkChip` and `AgentWorkRow`, `AgentTouched`, `AgentProposal`, `AgentAsk`. See [Assistant work](#assistant-work). |
+| `agent_rules.dart` | Since 0.5.0, and imported by name. Three small rules that let an assistant keep working while its owner moves about the app: `AgentHandles` (a name that stays), `AgentRevisions` (a count for each thing) and `AgentQueue` (a place to wait). Plain Dart; it draws nothing. See [Assistant work](#assistant-work). |
 | `surfaces.dart` | Since 0.4.0, and imported by name. The quiet surfaces the apps had each drawn for themselves: `StatusChip`, `SectionTitle`, `Notice`, `Meter`, `ChoiceCard`, `PaperDialog` with `dialogScrim`, `fieldBox` and `fieldEdge` for a hairline text field, and `StartupProblem`. See [Shared surfaces](#shared-surfaces) and [Voice](#voice). |
 
 ## Using it in an app
@@ -31,7 +32,7 @@ here before it builds a widget of its own: see [paper_clay first](#paper_clay-fi
      paper_clay:
        git:
          url: https://github.com/ElliotCheung/paper_clay.git
-         ref: v0.4.0          # a tag, so an app moves to a new look on purpose
+         ref: v0.5.0          # a tag, so an app moves to a new look on purpose
    ```
 
    For local work on the package and an app together, use a path instead:
@@ -81,7 +82,8 @@ import 'package:paper_clay/agent.dart';
 
 | When | Use |
 | --- | --- |
-| Naming an assistant anywhere: a heading, a sidebar row | `AgentMark`, the one glyph in its gold |
+| Naming an assistant anywhere: a heading, a sidebar row | `AgentMark`, the written line in its gold |
+| The assistant is on something now | `working: true` on `AgentMark`, `AgentPresenceChip` or `AgentTag`: the line is written again and again. `AgentWorkChip` and `AgentWorkRow` do it by themselves for `AgentWork.working` |
 | The status bar says who is connected and what it is doing | `AgentPresenceChip`, or `AgentPresenceDot` beside your own words |
 | An assistant asks to connect, or asks a question | `AgentAsk`: what it asks, what a yes allows and what it does not, the buttons |
 | The list of what it did | `AgentWorkRow` per line, with an `AgentWork` state |
@@ -105,6 +107,31 @@ Four rules make it one look. The widgets hold the first three; the fourth is for
 
 The library only draws. It knows nothing of MCP or of an app's bridge: the app decides what an
 assistant may do and passes in the words.
+
+**The mark.** Since 0.5.0 the mark of an assistant is one line written by hand, with the pen's tip
+at its end, in place of a robot glyph. It stands still while an assistant is there. While the
+assistant works, the line is written in, held a moment and taken up again, eight drawings a second,
+each a little different, as a line redrawn by hand is. Only one thing moves in a line of a list:
+the mark at its start, not the one in its `Working` pill. It stands still where the system asks for
+no motion. An app that passes its own `icon` keeps a still glyph.
+
+### Keeping an assistant's place
+
+The owner of an app opens another album, turns a page, opens a dialog. None of that should break
+what an assistant is doing. `agent_rules.dart` holds the three rules the apps share for it:
+
+```dart
+import 'package:paper_clay/agent_rules.dart';
+```
+
+| The rule | Use | In the apps |
+| --- | --- | --- |
+| A name that stays | `AgentHandles<T>('a')`: `of(thing)` names a thing the first time it is asked for; the name never moves to another thing and is never used twice | Imprint's albums are `a0`, `a1`, … whatever is opened, added or filed |
+| A count for each thing | `AgentRevisions<T>`: `bump` on a change, `current(thing, seen)` when an assistant sends back what it last saw | A change to one album or block does not make work on another one stale |
+| A place to wait | `AgentQueue<T>`: `add` what cannot be done now, `settle` when the app is free | Folio holds edits while a dialog is open; Imprint holds proposals while an album is busy |
+
+What an assistant may do, what counts as a conflict and what is said about it stay in each app.
+The connection itself (the pipe, the helper, MCP) is still each app's own.
 
 ## Shared surfaces
 
@@ -226,7 +253,7 @@ package is young, not that its API is loose: it promises more than
 
 **What is frozen from 0.2.0 on.** Every public name in the five libraries, and the way each one is
 called. A library added later is frozen the same way from the version that adds it: `agent.dart`
-from 0.3.0, `surfaces.dart` from 0.4.0.
+from 0.3.0, `surfaces.dart` from 0.4.0, `agent_rules.dart` from 0.5.0.
 
 - No widget, function, constant, token or enum value is removed or renamed.
 - No argument is removed, renamed, made required, or given a narrower type.
@@ -238,7 +265,8 @@ from 0.3.0, `surfaces.dart` from 0.4.0.
 
 1. **A new optional argument** on something that exists, with a default that keeps today's
    behaviour. `AskBox(maxLines: 6)` came this way.
-2. **A new library** for new widgets and tokens, as `agent.dart` and `surfaces.dart` were. An app
+2. **A new library** for new widgets and tokens, as `agent.dart`, `surfaces.dart` and
+   `agent_rules.dart` were. An app
    imports it on purpose. It is not added to `paper_clay.dart`, because an app may still have a
    widget of its own by the same name (`StatusChip`, `Notice`, `SectionTitle`), and a name that
    arrived through the barrel would collide with it.
@@ -253,7 +281,7 @@ and stays until 1.0.
 | Change | Version |
 | --- | --- |
 | A fix, with no change an app has to answer | patch: 0.2.x |
-| A new optional argument, a new library, or a change of look worth describing | minor: 0.3.0, 0.4.0, … |
+| A new optional argument, a new library, or a change of look worth describing | minor: 0.3.0, 0.4.0, 0.5.0, … |
 | Anything on the frozen list | not before 1.0.0, and then only on purpose, listed in the changelog |
 
 **What holds it.** Two tests in `test/api/` fail when the promise is broken, so it does not rest on
@@ -262,7 +290,7 @@ memory:
 - `api_lock_test.dart` calls every widget and function the way 0.2.0 allowed, once with the fewest
   arguments and once with all of them. It has to keep compiling, unchanged.
 - `public_names_test.dart` compares the package with lists of names. `names_0.2.txt` is what 0.2.0
-  published, `names_0.3.txt` what 0.3.0 did and `names_0.4.txt` what 0.4.0 did. They are never edited: a missing name fails.
+  published, `names_0.3.txt` what 0.3.0 did, `names_0.4.txt` what 0.4.0 did and `names_0.5.txt` what 0.5.0 did. They are never edited: a missing name fails.
   `names.txt` is what is published today: a new name fails until the list is regenerated, so nothing
   is added by accident.
 
