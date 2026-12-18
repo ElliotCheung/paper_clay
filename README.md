@@ -6,7 +6,8 @@ borders instead of bevels and shadows. Built on [fluent_ui](https://pub.dev/pack
 4.17.0 for Windows.
 
 It is maintained here once. Each app depends on this package instead of keeping its own copy.
-Since 0.2.0 its public API is frozen: see [Stability](#stability-and-how-it-grows).
+Since 0.2.0 its public API is frozen: see [Stability](#stability-and-how-it-grows). An app looks
+here before it builds a widget of its own: see [paper_clay first](#paper_clay-first).
 
 ## What is in it
 
@@ -19,6 +20,7 @@ Since 0.2.0 its public API is frozen: see [Stability](#stability-and-how-it-grow
 | `icon_font.dart` | The bundled icon font: Phosphor Icons, regular weight, outlines scaled up by a fifth (`fonts/Phosphor.ttf`, MIT, see `fonts/Phosphor-LICENSE.txt`). `iconFont` is the family name to give `IconData`. |
 | `paper_clay.dart` | Exports all of the above. |
 | `agent.dart` | Since 0.3.0, and imported by name. One look for what an assistant does in an app: `AgentMark` and `agentGlyph`, `AgentPresenceChip` and `AgentPresenceDot`, `AgentTag`, `AgentWork` with `AgentWorkChip` and `AgentWorkRow`, `AgentTouched`, `AgentProposal`, `AgentAsk`. See [Assistant work](#assistant-work). |
+| `surfaces.dart` | Since 0.4.0, and imported by name. The quiet surfaces the apps had each drawn for themselves: `StatusChip`, `SectionTitle`, `Notice`, `Meter`, `ChoiceCard`, `PaperDialog` with `dialogScrim`, `fieldBox` and `fieldEdge` for a hairline text field, and `StartupProblem`. See [Shared surfaces](#shared-surfaces) and [Voice](#voice). |
 
 ## Using it in an app
 
@@ -29,7 +31,7 @@ Since 0.2.0 its public API is frozen: see [Stability](#stability-and-how-it-grow
      paper_clay:
        git:
          url: https://github.com/ElliotCheung/paper_clay.git
-         ref: v0.3.0          # a tag, so an app moves to a new look on purpose
+         ref: v0.4.0          # a tag, so an app moves to a new look on purpose
    ```
 
    For local work on the package and an app together, use a path instead:
@@ -104,25 +106,117 @@ Four rules make it one look. The widgets hold the first three; the fourth is for
 The library only draws. It knows nothing of MCP or of an app's bridge: the app decides what an
 assistant may do and passes in the words.
 
+## Shared surfaces
+
+The pieces every app had drawn for itself, a little differently each time. `surfaces.dart` holds one
+of each, so a status, a notice or a dialog looks and reads the same in all four.
+
+```dart
+import 'package:paper_clay/surfaces.dart';
+```
+
+| When | Use |
+| --- | --- |
+| A row or a card has a state worth a word | `StatusChip('Needs review', tone: ChipTone.warn)` |
+| A page has parts that need names | `SectionTitle('Fans')`, with a `note` under it, an `aside` or a `trailing` widget beside it. `serif: true` on a reading page |
+| Something on this page is worth knowing while it lasts | `Notice(title: Text(…))`, with a `tone`, one `action` and, if it can be put away, `onClose` |
+| Something just happened and needs no answer | `showMessage` from `kit.dart`, which goes away again |
+| How full, how far, how hot | `Meter(0.4)` beside the number in words |
+| One of a few ways to go, each worth a line of explanation | `ChoiceCard`, one per way, with `selected` on the one in force |
+| A question that has to be answered before anything else | `PaperDialog` in `showDialog`, with `dialogScrim` as the barrier colour |
+| A text field on paper | `TextBox(decoration: fieldBox(context), foregroundDecoration: fieldEdge)` |
+| The app could not start | `StartupProblem` in place of the shell |
+
+What they share:
+
+1. **State is in the words.** A colour and a glyph go with the words and never stand in for them.
+   The five tones are the ones `ChipTone` already had: neutral, accent, ok, warn, bad.
+2. **Quiet when it is fine.** A notice with one sentence is set in plain weight on a soft fill. Only
+   a notice with more to read under it gets a strong first line.
+3. **One thing to do.** A notice has room for one action. A dialog puts its main button last, and
+   every button is wide enough to hit.
+4. **No motion that was not asked for.** What moves here moves for 140 ms, and not at all when
+   Windows is set to show no animations.
+
+The library only draws. What the words say is the app's, and the next section is about that.
+
+## Voice
+
+The look is half of what makes these apps feel the way they do. The other half is how they speak.
+They are tools someone made for themselves, and they should sound like it: a person who knows the
+work, says what is going on, and leaves the decision where it belongs. These rules hold in every
+app, for every label, message, empty page and dialog.
+
+1. **Plain words.** Write it the way you would say it across a desk. No codes, no jargon, no
+   capitals for emphasis. The detail someone would need to help goes underneath, where it can be
+   copied (`StartupProblem(details:)`, `PlainError`).
+2. **A button says what it does.** A verb and the thing: `Move 12 files`, `Keep both`, `Stop the
+   fan curve`. Never `OK`, `Yes` or `Submit` on something that changes anything.
+3. **Always a way back.** Every dialog can be left without doing anything, and says so (`Cancel`,
+   `Not now`). What can be undone is done at once, with an Undo beside the message that says so.
+4. **Ask before what cannot be undone, and only then.** The question names what will be lost and
+   what will stay. A question nobody needed teaches people to click through the one that mattered.
+5. **No blame.** A problem says what happened, what is still safe and what to do next. Not
+   `invalid`, `illegal`, `failed to`, and never an exclamation mark.
+6. **Quiet when all is well.** No banner for a thing that simply worked. Colour, weight and motion
+   are for what needs the person, so that they still mean something when they appear.
+7. **Honest about a guess.** When the app worked something out (a match, a reading, a suggestion),
+   it says that it is a guess and shows what it rests on. It never rounds a doubt up to a fact.
+8. **The owner decides.** The app and any assistant suggest. Nothing is sent, deleted or
+   overwritten by itself. A no is as easy to give as a yes: no ticked boxes, no nagging, no count
+   of days, no button made small on purpose.
+9. **An empty page is a place to start.** It says what will be here and gives the one way to begin
+   (`EmptyState`).
+
+| Instead of | Write |
+| --- | --- |
+| `Error: operation failed (0x80070005)` | `Could not save the tags. The file is open in another program. Close it there and try again.` with the code under it |
+| `Are you sure?` `Yes` `No` | `Delete 3 scans? The pages on disk stay where they are.` `Delete 3 scans` `Cancel` |
+| `Success!` | nothing, or `Saved` for a moment |
+| `Invalid input` | `A name cannot contain / or \.` |
+| `No data` | `Nothing scanned yet. Put a page on the glass and press Scan.` |
+| `AI match: Kind of Blue` | `Probably Kind of Blue. Matched on the disc's track lengths.` |
+
+## paper_clay first
+
+An app builds on this package before it builds anything of its own. For anyone working on Imprint,
+Folio, Platen or Ember, a person or an assistant:
+
+1. **Look here first.** Before writing a widget, a colour, a gap, a text style, a dialog or a
+   message surface, look for it in the tables above. If it is here, use it as it is.
+2. **Do not copy and adjust.** A copy in an app drifts, and then there are two. If a piece here is
+   close but not right, change it here: a new optional argument keeps every other app as it was.
+3. **No raw values.** Colours come from `Tokens` and `KitTokens`, sizes from `Metrics`, text styles
+   from `context.body`, `context.caption`, `context.serif(…)` and the rest. A hex colour or a bare
+   `fontSize` in an app is a sign something is missing here.
+4. **New and only one app needs it:** build it in the app from these tokens, and keep it there.
+5. **The second app needs it:** move it here, in a library imported by name, with tests and a line
+   in the changelog, then delete both copies. That is how `surfaces.dart` came about.
+6. **Assistant work** is shown with `agent.dart`, and words follow [Voice](#voice).
+7. **Move on purpose.** An app pins a tag. It moves to a new one in a change of its own, and lets
+   `flutter pub get` write the lock file.
+
 ## What stays in each app
 
 - The app shell (`shell.dart`) and its pages.
-- Dialogs tied to the app's session (`humanDialog`, `showConfirm`, `showTextPrompt`, Imprint's `PaperDialog`).
+- Dialogs tied to the app's session (`humanDialog`, `showConfirm`, `showTextPrompt`), built on
+  `PaperDialog`.
 - The app's icon names (`AppIcons`) and the app icon (`tool/draw_icon.dart`, `images/mark.png`).
 - Widgets only one app uses, and ones that have drifted (below).
 - The native window channel in `windows/runner`.
 
 ## Candidates to unify next
 
-These exist in more than one app but have drifted, so they are not in the package yet. When they come, they come as new libraries (see below):
+`StatusChip`, `SectionTitle`, `Notice`, `Meter`, `ChoiceCard`, the paper dialog and the start-up
+page came in with 0.4.0. These are still each app's own, and come the same way when a second app
+needs them:
 
-| Widget | Difference |
+| Widget | Where it stands |
 | --- | --- |
-| `SectionTitle` | Imprint/Folio: a `trailing` widget beside the title. Ember: a `note` line under it and a top gap. |
-| `SelectorBar` | Imprint: pill-shaped selection. Folio: an underline. |
-| `StatusChip` | Each app's own states and icons; a shared chip that takes a tone, an icon and a label would fit all three. |
-| Dialogs | Imprint's plain-sheet `PaperDialog` (in `widgets/paper.dart`) is newer than Folio's `ContentDialog` use. |
-| Ember's `Meter`, `Stat`, `Sparkline`, `TileGrid`, `Notice`, `ChoiceCard`, `PageFrame` | Only in Ember so far. |
+| `SelectorBar` | Imprint: a filled tab. Folio: an underline. `Segmented` in `kit.dart` already covers a short choice; one of the two looks has to win first. |
+| Text prompt, confirm | Folio's `_TextPrompt`, Platen's `_Prompt`, Imprint's `showTextPrompt`: three small dialogs that ask for one line. A `showTextPrompt` on `PaperDialog` would fit all three. |
+| Imprint's `Fold`, `Happens`, `QuestionCard`, `FootBar`, `ReadingPage`, `LinkAction` | Only in Imprint so far. |
+| Ember's `Stat`, `Sparkline`, `TileGrid`, `PageFrame` | Only in Ember so far. |
 
 ## Stability and how it grows
 
@@ -132,7 +226,7 @@ package is young, not that its API is loose: it promises more than
 
 **What is frozen from 0.2.0 on.** Every public name in the five libraries, and the way each one is
 called. A library added later is frozen the same way from the version that adds it: `agent.dart`
-from 0.3.0.
+from 0.3.0, `surfaces.dart` from 0.4.0.
 
 - No widget, function, constant, token or enum value is removed or renamed.
 - No argument is removed, renamed, made required, or given a narrower type.
@@ -144,10 +238,10 @@ from 0.3.0.
 
 1. **A new optional argument** on something that exists, with a default that keeps today's
    behaviour. `AskBox(maxLines: 6)` came this way.
-2. **A new library** for new widgets and tokens, for example `package:paper_clay/status.dart`. An
-   app imports it on purpose. It is not added to `paper_clay.dart`, because every app already has
-   widgets of its own (`StatusChip`, `Notice`, `SectionTitle`), and a name that arrived through the
-   barrel could collide with one of them.
+2. **A new library** for new widgets and tokens, as `agent.dart` and `surfaces.dart` were. An app
+   imports it on purpose. It is not added to `paper_clay.dart`, because an app may still have a
+   widget of its own by the same name (`StatusChip`, `Notice`, `SectionTitle`), and a name that
+   arrived through the barrel would collide with it.
 3. **Inside.** How a widget is built can change, and code can move to `lib/src/`, as long as the
    calls above keep working and the look stays what the changelog says it is.
 
@@ -168,7 +262,7 @@ memory:
 - `api_lock_test.dart` calls every widget and function the way 0.2.0 allowed, once with the fewest
   arguments and once with all of them. It has to keep compiling, unchanged.
 - `public_names_test.dart` compares the package with lists of names. `names_0.2.txt` is what 0.2.0
-  published and `names_0.3.txt` what 0.3.0 did. They are never edited: a missing name fails.
+  published, `names_0.3.txt` what 0.3.0 did and `names_0.4.txt` what 0.4.0 did. They are never edited: a missing name fails.
   `names.txt` is what is published today: a new name fails until the list is regenerated, so nothing
   is added by accident.
 
