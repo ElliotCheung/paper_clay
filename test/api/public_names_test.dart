@@ -92,14 +92,14 @@ typedef Pick = void Function(int);
   final frozen = [
     for (final file in Directory('test/api').listSync().whereType<File>())
       if (RegExp(r'names_\d+(\.\d+)+\.txt$').hasMatch(file.path)) file.path,
-  ]..sort();
+  ]..sort((a, b) => _compareVersions(_version(a), _version(b)));
 
   test('a list is kept for each version that published names', () {
     expect(frozen, [
       'test/api/names_0.2.txt',
       'test/api/names_0.3.txt',
-      'test/api/names_0.4.1.txt',
       'test/api/names_0.4.txt',
+      'test/api/names_0.4.1.txt',
     ]);
   });
 
@@ -155,4 +155,21 @@ typedef Pick = void Function(int);
       for (final library in libraries) "$barrel  export '$library';",
     ]);
   });
+}
+
+/// The version in a list's file name: `names_0.4.1.txt` is `[0, 4, 1]`.
+List<int> _version(String path) => [
+  for (final part in RegExp(
+    r'names_(.*)\.txt$',
+  ).firstMatch(path)!.group(1)!.split('.'))
+    int.parse(part),
+];
+
+/// Oldest first, by number: 0.4 comes before 0.4.1, and 0.9 before 0.10.
+int _compareVersions(List<int> a, List<int> b) {
+  for (var i = 0; i < a.length || i < b.length; i++) {
+    final x = i < a.length ? a[i] : 0, y = i < b.length ? b[i] : 0;
+    if (x != y) return x.compareTo(y);
+  }
+  return 0;
 }
