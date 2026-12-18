@@ -389,6 +389,10 @@ const dialogScrim = Color(0x521f1e1b);
 /// the main one last.
 ///
 /// Show it with `showDialog`, with [dialogScrim] as the barrier colour.
+///
+/// It is as wide as [constraints] allow and as tall as what is in it, up to
+/// 760, or up to the height [constraints] name for a dialog that holds a
+/// tool. Either way it never grows past the window.
 class PaperDialog extends StatelessWidget {
   final Widget? title;
   final Widget? content;
@@ -404,7 +408,8 @@ class PaperDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.sizeOf(context);
+    // What the window has room for, inside the margin.
+    final room = MediaQuery.sizeOf(context).height - 48;
     return Align(
       child: Semantics(
         scopesRoute: true,
@@ -415,8 +420,11 @@ class PaperDialog extends StatelessWidget {
             maxWidth: constraints.maxWidth,
             minHeight: constraints.minHeight,
             maxHeight: constraints.maxHeight.isFinite
-                ? constraints.maxHeight
-                : (size.height - 48).clamp(200, 760).toDouble(),
+                ? constraints.maxHeight.clamp(
+                    constraints.minHeight,
+                    room < constraints.minHeight ? constraints.minHeight : room,
+                  )
+                : room.clamp(200, 760).toDouble(),
           ),
           margin: const EdgeInsets.all(24),
           padding: const EdgeInsets.fromLTRB(28, 24, 28, 22),

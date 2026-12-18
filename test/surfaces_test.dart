@@ -457,6 +457,41 @@ void main() {
     );
   });
 
+  testWidgets('a paper dialog given a height still stays inside the window', (
+    tester,
+  ) async {
+    Future<double> heightIn(Size window) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = window;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(app(const SizedBox.expand()));
+      showDialog<void>(
+        context: pageContext(tester),
+        builder: (context) => const PaperDialog(
+          constraints: BoxConstraints(maxWidth: 900, maxHeight: 900),
+          content: SizedBox(height: 2000),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final paper = tester.getSize(
+        find
+            .descendant(
+              of: find.byType(PaperDialog),
+              matching: find.byType(DecoratedBox),
+            )
+            .first,
+      );
+      Navigator.of(tester.element(find.byType(PaperDialog))).pop();
+      await tester.pumpAndSettle();
+      return paper.height;
+    }
+
+    // A tall window gives the dialog the height it asked for.
+    expect(await heightIn(const Size(1200, 1100)), 900);
+    // A short one holds it to the window, less the margin round it.
+    expect(await heightIn(const Size(1200, 600)), 600 - 48);
+  });
+
   testWidgets('a field has one hairline, darker with the focus', (
     tester,
   ) async {

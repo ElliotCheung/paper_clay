@@ -33,11 +33,14 @@ and looks exactly as it did.
 
 ### What an app will see when it moves its own widgets to these
 
-- Ember: the choice in force is a sunken card with a check, in place of an accent border. A notice
-  with one sentence is no longer bold. Meters are 4 high unless given `height:`.
-- Imprint: `NoticeTone.info` becomes `ChipTone.neutral`, on the sunken fill it had. `SectionHeading`
-  becomes `SectionTitle(…, serif: true)`.
-- Folio: nothing visible. Its chip was already this one.
+- Ember: the choice in force is a sunken card with a check, in place of an accent border. Meters
+  are 4 high unless given `height:`. Its two confirmations become paper dialogs.
+- Imprint: a notice with one sentence is set in plain weight, where it was semibold.
+  `NoticeTone.info` becomes `ChipTone.neutral`, on the sunken fill it had. `SectionHeading` becomes
+  `SectionTitle(…, serif: true)`.
+- Folio: its dialogs become paper dialogs on the warm scrim, with hairline fields in them. Its chip
+  was already this one.
+- Anywhere: a `PaperDialog` given a `maxHeight` is still held inside the window.
 
 ### Housekeeping
 
