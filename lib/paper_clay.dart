@@ -3,7 +3,8 @@
 /// the window-frame tint. Import this, or one of the libraries it exports.
 ///
 /// From 0.2.0 these five exports are the whole of the barrel. A library
-/// added later is imported by name (see "Stability" in the README).
+/// added later is imported by name (see "Stability" in the README), as
+/// `agent.dart` is, the one look for an assistant's work.
 library;
 
 export 'common.dart';
