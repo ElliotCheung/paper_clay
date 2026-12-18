@@ -5,7 +5,7 @@
 //   names_0.3.txt  the same for 0.3.0, which added agent.dart. Each version
 //                  that adds names leaves such a list behind.
 //   names_0.4.txt  the same for 0.4.0, which added surfaces.dart.
-//   names_0.5.txt  the same for 0.5.0, which added agent_rules.dart.
+//   names_0.4.1.txt  the same for 0.4.1, which added agent_rules.dart.
 //   names.txt      what the package publishes today. A new name fails until
 //                  this file is regenerated, so nothing is added by accident:
 //
@@ -91,15 +91,15 @@ typedef Pick = void Function(int);
 
   final frozen = [
     for (final file in Directory('test/api').listSync().whereType<File>())
-      if (RegExp(r'names_\d+\.\d+\.txt$').hasMatch(file.path)) file.path,
+      if (RegExp(r'names_\d+(\.\d+)+\.txt$').hasMatch(file.path)) file.path,
   ]..sort();
 
   test('a list is kept for each version that published names', () {
     expect(frozen, [
       'test/api/names_0.2.txt',
       'test/api/names_0.3.txt',
+      'test/api/names_0.4.1.txt',
       'test/api/names_0.4.txt',
-      'test/api/names_0.5.txt',
     ]);
   });
 

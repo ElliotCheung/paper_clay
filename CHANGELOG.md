@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.5.0 — 2026-12-18
+## 0.4.1 — 2026-12-18
 
 A mark for an assistant that shows when it is working, and the three rules that let it keep working
 while its owner moves about the app. Nothing 0.2.0 to 0.4.0 published has been removed or renamed.

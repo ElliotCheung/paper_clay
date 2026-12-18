@@ -621,9 +621,9 @@ void main() {
     expect(surfaces.dialogScrim, dialogScrim);
   });
 
-  // ---- 0.5.0: the working mark, and agent_rules.dart by name -------------
+  // ---- 0.4.1: the working mark, and agent_rules.dart by name -------------
 
-  test('the working mark is asked for the way 0.5.0 did', () {
+  test('the working mark is asked for the way 0.4.1 did', () {
     const key = ValueKey('k');
     final marks = <Widget>[
       const AgentMark(key: key, size: 17, problem: true, working: true),
@@ -633,7 +633,7 @@ void main() {
     expect(marks, hasLength(3));
   });
 
-  test('the rules library is still called the way 0.5.0 was', () {
+  test('the rules library is still called the way 0.4.1 was', () {
     final handles = AgentHandles<String>('a');
     final String prefix = handles.prefix;
     final String name = handles.of('one');

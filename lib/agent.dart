@@ -32,7 +32,7 @@ import 'package:fluent_ui/fluent_ui.dart';
 import 'common.dart';
 import 'theme.dart';
 
-/// The glyph that was the mark of an assistant until 0.5.0 (Phosphor's
+/// The glyph that was the mark of an assistant until 0.4.1 (Phosphor's
 /// robot). [AgentMark] now draws a written line; an app that wants the
 /// glyph back passes it as `icon`.
 const agentGlyph = IconData(0xe762, fontFamily: iconFont);
