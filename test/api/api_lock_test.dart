@@ -16,6 +16,8 @@
 import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:paper_clay/agent.dart';
+import 'package:paper_clay/agent.dart' as agent;
 import 'package:paper_clay/common.dart' as common;
 import 'package:paper_clay/icon_font.dart' as icon_font;
 import 'package:paper_clay/kit.dart' as kit;
@@ -419,5 +421,112 @@ void main() {
     expect(kit.sidebarWidth, sidebarWidth);
     expect(theme.Metrics.card, Metrics.card);
     expect(window_frame.WindowFrame.connect, WindowFrame.connect);
+  });
+
+  // ---- 0.3.0: agent.dart, which an app imports by name -------------------
+
+  test('the agent library is still called the way 0.3.0 was', () {
+    const key = ValueKey('k');
+    // The fewest arguments 0.3.0 allowed.
+    final short = <Object>[
+      const AgentMark(),
+      const AgentPresenceDot(AgentPresence.connected),
+      const AgentPresenceChip('label'),
+      const AgentTag('label'),
+      const AgentWorkChip(AgentWork.done),
+      const AgentWorkRow('title'),
+      const AgentTouched(active: false, child: _box),
+      const AgentProposal(title: 'title'),
+      const AgentAsk(title: 'title'),
+    ];
+    // Every argument 0.3.0 had.
+    final full = <Object>[
+      const AgentMark(key: key, size: 17, problem: true, icon: glyph),
+      const AgentPresenceDot(AgentPresence.paused, key: key, size: 9),
+      const AgentPresenceChip(
+        'label',
+        key: key,
+        presence: AgentPresence.asking,
+        tooltip: 'tooltip',
+        icon: glyph,
+        onPressed: _nothing,
+      ),
+      const AgentTag(
+        'label',
+        key: key,
+        compact: true,
+        problem: true,
+        icon: glyph,
+      ),
+      const AgentWorkChip(
+        AgentWork.waiting,
+        key: key,
+        label: 'label',
+        icon: glyph,
+      ),
+      const AgentWorkRow(
+        'title',
+        key: key,
+        state: AgentWork.failed,
+        stateLabel: 'label',
+        time: '14:05',
+        detail: 'detail',
+        details: _box,
+        initiallyOpen: true,
+        trailing: _box,
+      ),
+      const AgentTouched(
+        key: key,
+        active: true,
+        label: 'label',
+        icon: glyph,
+        child: _box,
+      ),
+      const AgentProposal(
+        key: key,
+        title: 'title',
+        actions: [_box],
+        reason: 'reason',
+        icon: glyph,
+        child: _box,
+      ),
+      const AgentAsk(
+        key: key,
+        title: 'title',
+        description: 'description',
+        actions: [_box],
+        icon: glyph,
+        child: _box,
+      ),
+    ];
+    expect(full, hasLength(short.length));
+    for (var i = 0; i < short.length; i++) {
+      expect(full[i].runtimeType, short[i].runtimeType);
+    }
+  });
+
+  test('the agent library keeps its states, its words and its glyph', () {
+    const IconData mark = agentGlyph;
+    final String words = AgentWork.waiting.label;
+    final bool open = AgentWork.waiting.active;
+    expect(AgentWork.values, [
+      AgentWork.working,
+      AgentWork.done,
+      AgentWork.waiting,
+      AgentWork.refused,
+      AgentWork.failed,
+      AgentWork.ended,
+    ], reason: 'apps may switch on every state, so the set is closed');
+    expect(AgentPresence.values, [
+      AgentPresence.off,
+      AgentPresence.asking,
+      AgentPresence.connected,
+      AgentPresence.paused,
+    ], reason: 'apps may switch on every value, so the set is closed');
+    expect(mark.fontFamily, iconFont);
+    expect(words, 'Waiting for you');
+    expect(open, isTrue);
+    // It is imported by name, and can be imported with a prefix.
+    expect(agent.agentGlyph, agentGlyph);
   });
 }

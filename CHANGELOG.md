@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.3.0 — 2026-12-18
+
+One look for the work an assistant does in an app. Nothing 0.2.0 published has changed: an app that
+does not import the new library builds and looks exactly as it did.
+
+### Added
+
+- `agent.dart`, imported by name (`import 'package:paper_clay/agent.dart';`). The barrel does not
+  export it.
+  - `AgentMark` and `agentGlyph`: the one glyph for an assistant, in its gold.
+  - `AgentPresence`, `AgentPresenceDot` and `AgentPresenceChip`: whether one is connected, and a
+    status-bar line for who it is and what it is doing.
+  - `AgentAsk`: an assistant asks to connect or asks a question. It says what a yes allows, and it
+    is announced to a screen reader when it appears.
+  - `AgentWork` (working, done, waiting, refused, failed, ended), `AgentWorkChip` and
+    `AgentWorkRow`: where a piece of work stands, and a line for the list of what was done. A line
+    with details opens on a press.
+  - `AgentTouched`: marks what the assistant is working on, without moving it.
+  - `AgentTag`: says an assistant had a hand in something, as a pill or as a small round mark.
+  - `AgentProposal`: a suggested change with its Accept and Dismiss buttons, which go under the
+    words when the card is narrow.
+- The README's "Assistant work" section: which piece to use when, and the four rules behind them.
+
+### What an app will see when it moves its own widgets to these
+
+- Finished assistant work is gold, not green. Green stays for what the owner accepted.
+- A finished line in an activity list no longer repeats "Done"; other states say theirs in words.
+- An ask to connect is a gold banner with the assistant's glyph, in place of a system warning bar.
+
+### Housekeeping
+
+- `test/api/names_0.3.txt` holds what 0.3.0 published, beside `names_0.2.txt`. The names test now
+  checks every such list, and that a later one keeps everything an earlier one had.
+- The lock test calls every piece of `agent.dart` with its fewest and with all of its arguments.
+
 ## 0.2.0 — 2026-12-18
 
 The public API is frozen from here. The README says what that covers and how the package still

@@ -7,7 +7,7 @@ library;
 
 import 'dart:io';
 
-/// The libraries the package publishes, and the barrel that exports them.
+/// The five libraries of 0.2.0, and the barrel that exports them.
 const libraries = [
   'common.dart',
   'icon_font.dart',
@@ -16,6 +16,10 @@ const libraries = [
   'window_frame.dart',
 ];
 const barrel = 'paper_clay.dart';
+
+/// The libraries added since, which an app imports by name. The barrel does
+/// not export them (see "Stability" in the README).
+const byName = ['agent.dart'];
 
 final _container = RegExp(
   r'^(?:abstract |final |base |sealed |interface )*'
@@ -139,6 +143,6 @@ List<String> namesIn(String library, String source) {
 List<String> publicNames({String root = 'lib'}) => [
   for (final line in File('$root/$barrel').readAsLinesSync())
     if (line.startsWith('export ')) '$barrel  $line',
-  for (final library in libraries)
+  for (final library in [...libraries, ...byName]..sort())
     ...namesIn(library, File('$root/$library').readAsStringSync()),
 ];

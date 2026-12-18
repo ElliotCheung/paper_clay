@@ -18,6 +18,7 @@ Since 0.2.0 its public API is frozen: see [Stability](#stability-and-how-it-grow
 | `window_frame.dart` | `WindowFrameTheme`, which tints the native title bar to the app's brightness over the app's own method channel, and `WindowFrame` (`connect`, `setDark`). |
 | `icon_font.dart` | The bundled icon font: Phosphor Icons, regular weight, outlines scaled up by a fifth (`fonts/Phosphor.ttf`, MIT, see `fonts/Phosphor-LICENSE.txt`). `iconFont` is the family name to give `IconData`. |
 | `paper_clay.dart` | Exports all of the above. |
+| `agent.dart` | Since 0.3.0, and imported by name. One look for what an assistant does in an app: `AgentMark` and `agentGlyph`, `AgentPresenceChip` and `AgentPresenceDot`, `AgentTag`, `AgentWork` with `AgentWorkChip` and `AgentWorkRow`, `AgentTouched`, `AgentProposal`, `AgentAsk`. See [Assistant work](#assistant-work). |
 
 ## Using it in an app
 
@@ -28,7 +29,7 @@ Since 0.2.0 its public API is frozen: see [Stability](#stability-and-how-it-grow
      paper_clay:
        git:
          url: https://github.com/ElliotCheung/paper_clay.git
-         ref: v0.2.0          # a tag, so an app moves to a new look on purpose
+         ref: v0.3.0          # a tag, so an app moves to a new look on purpose
    ```
 
    For local work on the package and an app together, use a path instead:
@@ -67,6 +68,42 @@ Since 0.2.0 its public API is frozen: see [Stability](#stability-and-how-it-grow
    re-exports (`export 'package:paper_clay/theme.dart';`), so its own imports don't change. Keep the
    re-exports one-to-one: `kit.dart` has a `showMessage`, and an app may have its own.
 
+## Assistant work
+
+Every app in the family can be operated by an assistant over MCP. `agent.dart` is how that work is
+shown, so it reads the same in each of them.
+
+```dart
+import 'package:paper_clay/agent.dart';
+```
+
+| When | Use |
+| --- | --- |
+| Naming an assistant anywhere: a heading, a sidebar row | `AgentMark`, the one glyph in its gold |
+| The status bar says who is connected and what it is doing | `AgentPresenceChip`, or `AgentPresenceDot` beside your own words |
+| An assistant asks to connect, or asks a question | `AgentAsk`: what it asks, what a yes allows and what it does not, the buttons |
+| The list of what it did | `AgentWorkRow` per line, with an `AgentWork` state |
+| A state on its own | `AgentWorkChip` |
+| Something on the page is what it is working on | `AgentTouched` around it |
+| A row or a card it had a hand in | `AgentTag('Added by assistant')`, or `compact: true` in a crowded row |
+| A change it suggests, waiting for you | `AgentProposal`, with your Accept and Dismiss buttons |
+
+Four rules make it one look. The widgets hold the first three; the fourth is for the app.
+
+1. **One colour.** What an assistant did, proposes or touched is gold: `context.agentMark` on
+   `context.agentSoft`. Nothing else in an app is gold.
+2. **Gold is not approval.** Green is what the owner accepted. Finished assistant work stays gold
+   (`AgentWork.done` is gold, not green) until they accept it, and then the app shows that its own
+   way.
+3. **Quiet when it is fine.** Finished work is its glyph and what it was. Any other state says so in
+   words: `Working`, `Waiting for you`, `Refused`, `Failed`, `Ended`. What waits for the owner takes
+   the app's warning colour, because it is the one thing here that needs them.
+4. **Say what a yes means.** An `AgentAsk` gets a `description` of what the assistant will be able
+   to do and what it will not, and always a way to decline.
+
+The library only draws. It knows nothing of MCP or of an app's bridge: the app decides what an
+assistant may do and passes in the words.
+
 ## What stays in each app
 
 - The app shell (`shell.dart`) and its pages.
@@ -94,13 +131,14 @@ package is young, not that its API is loose: it promises more than
 [semantic versioning](https://semver.org) asks of a 0.x version.
 
 **What is frozen from 0.2.0 on.** Every public name in the five libraries, and the way each one is
-called:
+called. A library added later is frozen the same way from the version that adds it: `agent.dart`
+from 0.3.0.
 
 - No widget, function, constant, token or enum value is removed or renamed.
 - No argument is removed, renamed, made required, or given a narrower type.
 - `paper_clay.dart` exports the five libraries above and nothing else.
 - The values in `ChipTone` are final. Apps switch on every one of them, so a new tone would break
-  their builds.
+  their builds. The same holds for `AgentWork` and `AgentPresence`.
 
 **Where it can still grow.** There are three ways, and none of them touches app code:
 
@@ -129,9 +167,10 @@ memory:
 
 - `api_lock_test.dart` calls every widget and function the way 0.2.0 allowed, once with the fewest
   arguments and once with all of them. It has to keep compiling, unchanged.
-- `public_names_test.dart` compares the package with two lists. `names_0.2.txt` is what 0.2.0
-  published and is never edited: a missing name fails. `names.txt` is what is published today: a new
-  name fails until the list is regenerated, so nothing is added by accident.
+- `public_names_test.dart` compares the package with lists of names. `names_0.2.txt` is what 0.2.0
+  published and `names_0.3.txt` what 0.3.0 did. They are never edited: a missing name fails.
+  `names.txt` is what is published today: a new name fails until the list is regenerated, so nothing
+  is added by accident.
 
 CI runs both on every push, with the formatter and the analyzer.
 
@@ -151,7 +190,8 @@ flutter test
 ```
 
 After adding public API on purpose, add it to `CHANGELOG.md`, add its calls at the end of
-`test/api/api_lock_test.dart`, and regenerate today's list of names:
+`test/api/api_lock_test.dart`, and regenerate today's list of names. A version that publishes new
+names also keeps a copy of that list as `test/api/names_<version>.txt`:
 
 ```powershell
 $env:PAPER_CLAY_NAMES = 'write'; flutter test test/api; Remove-Item Env:PAPER_CLAY_NAMES
