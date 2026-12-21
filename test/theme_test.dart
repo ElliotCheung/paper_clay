@@ -18,6 +18,50 @@ void main() {
     expect(buildTheme(Brightness.dark).accentColor, clay);
   });
 
+  test('one theme for each brightness, however often it is asked for', () {
+    for (final brightness in Brightness.values) {
+      expect(buildTheme(brightness), same(buildTheme(brightness)));
+    }
+    expect(
+      buildTheme(Brightness.light),
+      isNot(same(buildTheme(Brightness.dark))),
+    );
+  });
+
+  testWidgets('an app built again with its theme is not restyled', (
+    tester,
+  ) async {
+    // What every app does when a setting changes: the FluentApp is built
+    // again around `buildTheme`. With a new theme each time, fluent_ui faded
+    // to it for a fifth of a second and built every reader of the theme on
+    // each frame of that.
+    final setting = ValueNotifier(0);
+    addTearDown(setting.dispose);
+    var built = 0;
+    await tester.pumpWidget(
+      ListenableBuilder(
+        listenable: setting,
+        builder: (context, _) => FluentApp(
+          theme: buildTheme(Brightness.light),
+          darkTheme: buildTheme(Brightness.dark),
+          home: Builder(
+            builder: (context) {
+              built++;
+              return Text('${setting.value}', style: context.body);
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final before = built;
+    setting.value++;
+    await tester.pump();
+    expect(tester.binding.hasScheduledFrame, isFalse);
+    expect(built - before, lessThanOrEqualTo(1));
+    expect(find.text('1'), findsOneWidget);
+  });
+
   test('iconFont is the family Flutter gives this package\'s font', () {
     // What `fontPackage:` would produce, so the two spellings are one font.
     const viaPackage = TextStyle(

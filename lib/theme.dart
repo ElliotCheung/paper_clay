@@ -350,7 +350,18 @@ ButtonStyle _checkedToggle(_Palette p) => ButtonStyle(
 );
 
 /// The app's theme for one brightness.
-FluentThemeData buildTheme(Brightness brightness) {
+///
+/// The same theme is answered every time. An app builds its `FluentApp` again
+/// when a setting changes, and fluent_ui takes a theme that is not the very
+/// one it had as a change of theme: it fades from one to the other, and
+/// every widget that reads the theme is built again on each frame of the
+/// fade.
+FluentThemeData buildTheme(Brightness brightness) =>
+    _themes[brightness] ??= _themeFor(brightness);
+
+final _themes = <Brightness, FluentThemeData>{};
+
+FluentThemeData _themeFor(Brightness brightness) {
   final p = _Palette.of(brightness);
   final res = _resources(brightness);
   final type = _ramp(brightness, p.ink);

@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+No public name or argument is added, removed or renamed.
+
+### Changed
+
+- `buildTheme` answers the same theme each time it is asked for a brightness, where it built a new
+  one. An app builds its `FluentApp` again when a setting changes, and fluent_ui took each new
+  theme as a change of theme: it faded to it for a fifth of a second and built every widget that
+  reads the theme again on each frame of the fade (13 times, measured). Now a setting that is not
+  the theme restyles nothing.
+
 ## 0.4.1 — 2026-12-18
 
 A mark for an assistant that shows when it is working, and the three rules that let it keep working
