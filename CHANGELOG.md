@@ -42,7 +42,8 @@ been removed or renamed, and every call an app makes today still compiles.
 - `held:` on `AgentMark` and `AgentTag`: what the assistant wants to do is on hold and goes on by
   itself.
 - `working:` and `progress:` on `AgentTouched`: it is at work here now, shown by the kind of work, and
-  how far it is.
+  how far it is. Reading, which is most of what an assistant does and changes nothing, is the lightest:
+  a light on a faint wash, with no bar in full ink and no drawing.
 
 ### For whoever writes an app's tests
 
@@ -50,6 +51,7 @@ been removed or renamed, and every call an app makes today still compiles.
   `context.warnSoft`, and is a drawing where it was an `Icon`.
 - The clock ticks every 40 ms, where it did every 125. It is still a timer and not a ticker, so
   `pumpAndSettle` comes to rest with a mark that moves.
+
 ## 0.5.0 — 2026-12-22
 
 What a review of the four apps found in the package: text that grows with the system's text size,

@@ -233,23 +233,48 @@ class _Gleam extends SingleChildRenderObjectWidget {
 }
 
 /// Painted again on each tick of the clock, with no widget built.
-class _RenderGleam extends RenderShaderMask {
-  _RenderGleam(Color light)
-    : super(shaderCallback: _over(light), blendMode: BlendMode.srcATop);
-  set light(Color value) => shaderCallback = _over(value);
+///
+/// A [ShaderMask] does nearly the same, but its layer ends where the words
+/// do. Letters are set down on whole pixels and can reach one further than
+/// that, so with Windows at 150 % or 175 % the foot of a g was cut off in
+/// some places. This layer has room round the words.
+class _RenderGleam extends RenderProxyBox {
+  _RenderGleam(this._light);
+  Color _light;
+  set light(Color value) {
+    if (value == _light) return;
+    _light = value;
+    markNeedsPaint();
+  }
 
-  static ShaderCallback _over(Color light) => (words) {
+  static const _room = 4.0;
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final words = offset & size, room = words.inflate(_room);
     final p = InkClock.instance.tick % InkGleam.round / InkGleam.round;
     final band = math.max(64.0, words.width * .5);
-    final x = _mix(-band, words.width, _ease(_span(p, 0, .84)));
-    final none = light.withValues(alpha: 0);
-    return ui.Gradient.linear(
-      Offset(x, 0),
-      Offset(x + band, 0),
-      [none, light, light, none],
-      const [0, .4, .6, 1],
-    );
-  };
+    final x = _mix(words.left - band, words.right, _ease(_span(p, 0, .84)));
+    final none = _light.withValues(alpha: 0);
+    final canvas = context.canvas..saveLayer(room, Paint());
+    super.paint(context, offset);
+    // Words are painted straight onto the page's canvas. A child with a
+    // layer of its own would be painted onto another.
+    assert(identical(canvas, context.canvas), 'The light goes over words.');
+    canvas
+      ..drawRect(
+        room,
+        Paint()
+          ..blendMode = BlendMode.srcATop
+          ..shader = ui.Gradient.linear(
+            Offset(x, 0),
+            Offset(x + band, 0),
+            [none, _light, _light, none],
+            const [0, .4, .6, 1],
+          ),
+      )
+      ..restore();
+  }
 
   @override
   void attach(PipelineOwner owner) {
@@ -926,16 +951,21 @@ class InkPassPainter extends CustomPainter {
   /// How far the work is, where that is known: a line written along the foot
   /// as far as that, and nothing passes over.
   final double? progress;
+
+  /// Whether the page is dark, where the same light looks twice as bright.
+  final bool dark;
   final InkClock? clock;
   const InkPassPainter(
     this.pass,
     this.color, {
     required this.edge,
     this.progress,
+    this.dark = false,
     this.clock,
   }) : super(repaint: clock);
 
-  Color _light(double alpha) => _glow.withValues(alpha: alpha);
+  Color _light(double alpha) =>
+      _glow.withValues(alpha: dark ? alpha * .55 : alpha);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -962,9 +992,11 @@ class InkPassPainter extends CustomPainter {
     }
     if (clock == null) return;
     final p = (clock!.tick % pass.round) / pass.round;
+    // Cut on whole pixels, as the light is: rows that touch would show a
+    // seam where each of them covers half of one.
     canvas
       ..save()
-      ..clipRect(Offset.zero & size);
+      ..clipRect(Offset.zero & size, doAntiAlias: false);
     switch (pass) {
       case InkPass.read:
         final t = _ease(_span(p, 0, .84));
@@ -1008,14 +1040,18 @@ class InkPassPainter extends CustomPainter {
   void _down(Canvas canvas, Rect area, double a, double b, double ink) =>
       canvas.drawRect(
         Rect.fromLTRB(area.left, a, area.right, b),
-        Paint()..shader = _band(Offset(0, a), Offset(0, b), ink),
+        Paint()
+          ..isAntiAlias = false
+          ..shader = _band(Offset(0, a), Offset(0, b), ink),
       );
 
   /// A band of light over the whole height, from [a] to [b] along the line.
   void _across(Canvas canvas, Rect area, double a, double b, double ink) =>
       canvas.drawRect(
         Rect.fromLTRB(math.max(a, area.left), area.top, b, area.bottom),
-        Paint()..shader = _band(Offset(a, 0), Offset(b, 0), ink),
+        Paint()
+          ..isAntiAlias = false
+          ..shader = _band(Offset(a, 0), Offset(b, 0), ink),
       );
 
   ui.Gradient _band(Offset a, Offset b, double ink) => ui.Gradient.linear(
@@ -1048,5 +1084,6 @@ class InkPassPainter extends CustomPainter {
       old.color != color ||
       old.edge != edge ||
       old.progress != progress ||
+      old.dark != dark ||
       old.clock != clock;
 }

@@ -684,6 +684,11 @@ class _AgentWorkRowState extends State<AgentWorkRow> {
 /// the foot as far as the work is. With [waiting] the assistant asks something
 /// about this, and it is clay and still.
 ///
+/// Reading is the lightest of them, a light on a faint wash and no more: it
+/// is what an assistant does most, over whole pages at a time, and it changes
+/// nothing. So let the mark go once it has read on, and keep it on what it
+/// wrote, where its owner will look for it.
+///
 /// It only decorates. The child keeps its size and its place whether
 /// [active] or not, so a mark coming or going moves nothing, and the focus
 /// stays where it was.
@@ -732,6 +737,7 @@ class AgentTouched extends StatelessWidget {
     final works = active && working && !waiting;
     final pass = InkPass.of(task);
     final moves = works && progress == null && inkMoves(context);
+    final reads = works && progress == null && pass == InkPass.read;
     final mark = ExcludeSemantics(
       child: AgentMark(size: 12, icon: icon, task: task, waiting: waiting),
     );
@@ -744,14 +750,18 @@ class AgentTouched extends StatelessWidget {
             ? _quick(context)
             : const Duration(milliseconds: 600),
         decoration: BoxDecoration(
-          color: active ? wash : clear,
+          color: !active
+              ? clear
+              : reads
+              ? wash.withValues(alpha: wash.a * .4)
+              : wash,
           border: Border(
             left: BorderSide(
               width: _bar,
               // While the bar is written, what is there before is faint.
               color: !active
                   ? clear
-                  : moves && pass == InkPass.write
+                  : reads || moves && pass == InkPass.write
                   ? ink.withValues(alpha: .28)
                   : ink,
             ),
@@ -776,6 +786,7 @@ class AgentTouched extends StatelessWidget {
                         ink,
                         edge: _bar,
                         progress: progress,
+                        dark: context.dark,
                         clock: moves ? InkClock.instance : null,
                       ),
                     ),
@@ -786,7 +797,9 @@ class AgentTouched extends StatelessWidget {
               padding: const EdgeInsets.only(left: 6, right: 14),
               child: child,
             ),
-            if (active)
+            // While a light goes over it, that says enough. A drawing on each
+            // of the lines it reads would be one too many.
+            if (active && !(reads && moves))
               Positioned(
                 top: 2,
                 right: 1,

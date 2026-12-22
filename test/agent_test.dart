@@ -323,9 +323,21 @@ void main() {
         ),
       ),
     );
+    BoxDecoration box() =>
+        tester
+                .widget<AnimatedContainer>(
+                  find.descendant(
+                    of: find.byType(AgentTouched),
+                    matching: find.byType(AnimatedContainer),
+                  ),
+                )
+                .decoration!
+            as BoxDecoration;
     await tester.pumpWidget(page(working: false));
     final place = tester.getRect(find.text('Track 3'));
+    final c = pageContext(tester);
     expect(_passes(tester), isEmpty);
+    expect(box().color, c.agentSoft);
 
     for (final (task, pass) in [
       (null, InkPass.read),
@@ -339,6 +351,10 @@ void main() {
       expect(_passes(tester).single.pass, pass, reason: '$task');
       expect(_passes(tester).single.clock, isNotNull);
       expect(tester.getRect(find.text('Track 3')), place);
+      // Reading changes nothing: a light on a faint wash, and no more.
+      final reads = pass == InkPass.read;
+      expect(find.byType(AgentMark), reads ? findsNothing : findsOneWidget);
+      expect(box().color!.a < c.agentSoft.a, reads, reason: '$task');
       // It comes to rest for a test that waits, as the mark does.
       await tester.pumpAndSettle();
     }
@@ -351,24 +367,16 @@ void main() {
     // A question about it: clay, and nothing goes over it.
     await tester.pumpWidget(page(waiting: true));
     await tester.pumpAndSettle();
-    final c = pageContext(tester);
     expect(_passes(tester), isEmpty);
-    final box =
-        tester
-                .widget<AnimatedContainer>(
-                  find.descendant(
-                    of: find.byType(AgentTouched),
-                    matching: find.byType(AnimatedContainer),
-                  ),
-                )
-                .decoration!
-            as BoxDecoration;
-    expect(box.color, c.accentSoft);
-    expect((box.border! as Border).left.color, c.accent);
+    expect(box().color, c.accentSoft);
+    expect((box().border! as Border).left.color, c.accent);
 
     // No motion asked for: the mark and the bar say it, still.
-    await tester.pumpWidget(page(task: AgentTask.writing, still: true));
-    expect(_passes(tester), isEmpty);
+    for (final task in [AgentTask.writing, AgentTask.reading]) {
+      await tester.pumpWidget(page(task: task, still: true));
+      expect(_passes(tester), isEmpty);
+      expect(find.byType(AgentMark), findsOneWidget);
+    }
   });
 
   testWidgets('a tag says an assistant had a hand in it', (tester) async {
@@ -604,6 +612,15 @@ void main() {
     await tester.pumpWidget(page(AgentWork.working));
     // It moves nothing, and no widget is built for it.
     expect(tester.getRect(find.text('Reading the track titles')), place);
+    // Letters can reach a pixel past their line, and are not cut off there.
+    expect(
+      tester.renderObject(over()),
+      paints..something(
+        (method, arguments) =>
+            method == #saveLayer &&
+            (arguments.first as Rect).height > place.height + 2,
+      ),
+    );
     final first = tester.widget(find.text('Reading the track titles'));
     final before = await words();
     await tester.pump(const Duration(milliseconds: 800));
