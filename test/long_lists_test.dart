@@ -187,8 +187,8 @@ void main() {
     painters.first.addListener(count);
     await tester.pump(const Duration(seconds: 1));
     painters.first.removeListener(count);
-    // Eight drawings in the second (the pump itself lands on the eighth).
-    expect(drawn, inInclusiveRange(7, 8));
+    // Twenty-five drawings in the second (the pump itself lands on the last).
+    expect(drawn, inInclusiveRange(24, 25));
     expect(built, before, reason: 'a drawing builds no widget');
 
     // The page goes away: the clock stops, and nothing is left running.

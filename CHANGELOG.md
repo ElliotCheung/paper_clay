@@ -1,5 +1,55 @@
 # Changelog
 
+## 0.6.0 — 2026-12-23
+
+What an assistant is working on and what waits for its owner are now told apart at a glance. Until
+now one was gold on gold and the other amber on gold: measured (CIEDE2000), the two inks were 4.4
+apart in the light theme and 2.5 in the dark one, on fills 0 and 2.8 apart. Gold and clay are 21
+apart in both. And one squiggle stood for every kind of work. Nothing 0.2.0 to 0.5.0 published has
+been removed or renamed, and every call an app makes today still compiles.
+
+### Changed look
+
+- **Clay is its owner's turn.** What waits for them (`AgentWork.waiting`, `AgentAsk`) is clay on plain
+  paper with a hairline round it, under a bubble with a question in it, where it was amber on gold
+  with a speech glyph. `AgentAsk` is a paper card, where it was a gold block. The bubble knocks three
+  times when it appears and is then still. `AgentPresenceDot` is clay when an assistant asks to be let
+  in, amber when it is paused; it was amber for both.
+- **The mark of work under way** glides: 25 drawings a second, where it had 8, over a faint line that is
+  always there, so it is never empty. At 12 to 16 px it is drawn a little heavier.
+- **A light goes over the words** of the work under way, in `AgentWorkRow` and `AgentPresenceChip`. The
+  words keep their own ink under it.
+- The mark in a pill, a tag and the presence chip is 14 px, where it was 12, and 16 at the start of an
+  `AgentWorkRow`. The compact `AgentTag` had stretched its mark over its whole circle; it is 14 px in
+  the middle of it now.
+- A tag about a conflict lies on the app's soft red, where red ink lay on gold.
+- `AgentTouched` comes at once and dries over six tenths of a second, so the eye can still find what
+  was touched a moment ago. It took 140 ms both ways.
+
+### Added
+
+- `agent_now.dart`, imported by name (`import 'package:paper_clay/agent_now.dart';`): `AgentNow` for the
+  foot of a sidebar, with what the assistant is on (a drawing, the work, what it is about, how far it
+  is) and over it, under "Waiting for you", an `AgentNeed` for each thing its owner has to do.
+  `AgentNeedRow` is one of them by itself.
+- `agent_task.dart`, imported by name: `AgentTask`, the kinds of work, each with a drawing and words of
+  its own: working, reading, looking, listening, writing, checking, arranging, building. It is plain
+  Dart, and can grow: name a kind, do not switch over all of them.
+- `task:` on `AgentMark`, `AgentPresenceChip`, `AgentTag`, `AgentWorkChip`, `AgentWorkRow` and
+  `AgentTouched`: what is drawn. Without it, the assistant's own line as before. Finished work with a
+  `task` keeps the still drawing of it.
+- `waiting:` on `AgentMark`, `AgentTag` and `AgentTouched`: this is what the assistant asks about.
+- `held:` on `AgentMark` and `AgentTag`: what the assistant wants to do is on hold and goes on by
+  itself.
+- `working:` and `progress:` on `AgentTouched`: it is at work here now, shown by the kind of work, and
+  how far it is.
+
+### For whoever writes an app's tests
+
+- What waits is now `context.accent` on `context.card`, where it was `context.warn` on
+  `context.warnSoft`, and is a drawing where it was an `Icon`.
+- The clock ticks every 40 ms, where it did every 125. It is still a timer and not a ticker, so
+  `pumpAndSettle` comes to rest with a mark that moves.
 ## 0.5.0 — 2026-12-22
 
 What a review of the four apps found in the package: text that grows with the system's text size,

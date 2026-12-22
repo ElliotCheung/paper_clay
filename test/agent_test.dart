@@ -1,7 +1,13 @@
+import 'dart:ui' as ui;
+
 import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:paper_clay/agent.dart';
+import 'package:paper_clay/agent_task.dart';
 import 'package:paper_clay/paper_clay.dart';
+import 'package:paper_clay/src/agent_ink.dart';
 
 import 'support/app.dart';
 
@@ -12,31 +18,55 @@ double _contrast(Color ink, Color fill) {
   return (light + .05) / (dark + .05);
 }
 
-Color? _fillAround(WidgetTester tester, Finder inside) {
-  final box = tester.widget<Container>(
-    find.ancestor(of: inside, matching: find.byType(Container)).first,
-  );
-  return (box.decoration as BoxDecoration?)?.color;
-}
+BoxDecoration _boxAround(WidgetTester tester, Finder inside) =>
+    tester
+            .widget<Container>(
+              find.ancestor(of: inside, matching: find.byType(Container)).first,
+            )
+            .decoration!
+        as BoxDecoration;
 
 Color? _ink(WidgetTester tester, String text) =>
     tester.widget<Text>(find.text(text)).style?.color;
 
-/// The written lines on the page, as they are painted now.
-List<CustomPainter> _lines(WidgetTester tester) => [
+/// The drawings on the page, as they are painted now.
+List<InkPainter> _lines(WidgetTester tester) => [
   for (final paint in tester.widgetList<CustomPaint>(
     find.descendant(
-      of: find.byWidgetPredicate(
-        (w) => w.runtimeType.toString() == '_WrittenLine',
-      ),
+      of: find.byType(InkMark),
       matching: find.byType(CustomPaint),
     ),
   ))
-    paint.painter!,
+    paint.painter! as InkPainter,
 ];
 
-/// The colour a written line is drawn in.
-Color _inkOf(CustomPainter line) => (line as dynamic).color as Color;
+/// The work that passes over touched content, if any does.
+List<InkPassPainter> _passes(WidgetTester tester) => [
+  for (final paint in tester.widgetList<CustomPaint>(find.byType(CustomPaint)))
+    if (paint.painter case final InkPassPainter painter) painter,
+];
+
+/// One moment of [painter], as bytes.
+Future<Uint8List> _drawn(CustomPainter painter, Size size) async {
+  final recorder = ui.PictureRecorder();
+  painter.paint(Canvas(recorder), size);
+  final image = await recorder.endRecording().toImage(
+    size.width.ceil(),
+    size.height.ceil(),
+  );
+  final bytes = (await image.toByteData())!.buffer.asUint8List();
+  image.dispose();
+  return bytes;
+}
+
+/// How much ink is on a picture: the sum of what covers it.
+int _amount(Uint8List rgba) {
+  var sum = 0;
+  for (var i = 3; i < rgba.length; i += 4) {
+    sum += rgba[i];
+  }
+  return sum;
+}
 
 void main() {
   test('every state has its own words, and two of them are open', () {
@@ -54,7 +84,7 @@ void main() {
   });
 
   for (final brightness in Brightness.values) {
-    testWidgets('a state is gold, or the app\'s warning (${brightness.name})', (
+    testWidgets('a state is gold, or its owner\'s clay (${brightness.name})', (
       tester,
     ) async {
       await tester.pumpWidget(
@@ -69,19 +99,27 @@ void main() {
       final expected = {
         AgentWork.working: (c.agentSoft, c.agentMark),
         AgentWork.done: (c.agentSoft, c.agentMark),
-        AgentWork.waiting: (c.warnSoft, c.warn),
+        AgentWork.waiting: (c.card, c.accent),
         AgentWork.refused: (c.badSoft, c.bad),
         AgentWork.failed: (c.badSoft, c.bad),
         AgentWork.ended: (c.subtle, c.text2),
       };
       for (final MapEntry(key: state, value: (fill, ink)) in expected.entries) {
         expect(_ink(tester, state.label), ink, reason: state.name);
+        final pill = _boxAround(tester, find.text(state.label));
+        expect(pill.color, fill, reason: state.name);
+        // Not by colour alone: what waits is the only one with an edge.
         expect(
-          _fillAround(tester, find.text(state.label)),
-          fill,
+          pill.border,
+          state == AgentWork.waiting ? isNotNull : isNull,
           reason: state.name,
         );
       }
+      // The edge takes no room of its own: every pill is as tall as the next.
+      expect({
+        for (final chip in find.byType(AgentWorkChip).evaluate())
+          chip.size!.height,
+      }, hasLength(1));
       // Finished work is never the green an app keeps for "you accepted it".
       expect(_ink(tester, 'Done'), isNot(c.ok));
     });
@@ -99,6 +137,13 @@ void main() {
         final fill = Color.alphaBlend(c.agentSoft, under);
         expect(_contrast(c.agentMark, fill), greaterThan(4.5));
       }
+      // Under the light that goes over them, words are in the gold itself, on
+      // the plain surface. And what waits is written in clay on paper.
+      for (final under in [c.chrome, c.pageFill, c.card]) {
+        expect(_contrast(c.agentMark, under), greaterThan(4.5));
+      }
+      expect(_contrast(c.accent, c.card), greaterThan(4.5));
+      expect(_contrast(c.onAccent, c.accent), greaterThan(4.5));
     });
   }
 
@@ -250,6 +295,82 @@ void main() {
     expect((decoration.border! as Border).left.color, c.agentMark);
   });
 
+  testWidgets('work on touched content shows by its kind, and moves nothing', (
+    tester,
+  ) async {
+    Widget page({
+      bool working = true,
+      AgentTask? task,
+      double? progress,
+      bool waiting = false,
+      bool still = false,
+    }) => MediaQuery(
+      data: MediaQueryData(disableAnimations: still),
+      child: app(
+        Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox(
+            width: 300,
+            child: AgentTouched(
+              active: true,
+              working: working,
+              task: task,
+              progress: progress,
+              waiting: waiting,
+              child: const Text('Track 3'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpWidget(page(working: false));
+    final place = tester.getRect(find.text('Track 3'));
+    expect(_passes(tester), isEmpty);
+
+    for (final (task, pass) in [
+      (null, InkPass.read),
+      (AgentTask.reading, InkPass.read),
+      (AgentTask.checking, InkPass.read),
+      (AgentTask.looking, InkPass.look),
+      (AgentTask.writing, InkPass.write),
+      (AgentTask.arranging, InkPass.write),
+    ]) {
+      await tester.pumpWidget(page(task: task));
+      expect(_passes(tester).single.pass, pass, reason: '$task');
+      expect(_passes(tester).single.clock, isNotNull);
+      expect(tester.getRect(find.text('Track 3')), place);
+      // It comes to rest for a test that waits, as the mark does.
+      await tester.pumpAndSettle();
+    }
+
+    // How far it is, where that is known, in place of the light.
+    await tester.pumpWidget(page(task: AgentTask.listening, progress: .4));
+    expect(_passes(tester).single.progress, .4);
+    expect(_passes(tester).single.clock, isNull);
+
+    // A question about it: clay, and nothing goes over it.
+    await tester.pumpWidget(page(waiting: true));
+    await tester.pumpAndSettle();
+    final c = pageContext(tester);
+    expect(_passes(tester), isEmpty);
+    final box =
+        tester
+                .widget<AnimatedContainer>(
+                  find.descendant(
+                    of: find.byType(AgentTouched),
+                    matching: find.byType(AnimatedContainer),
+                  ),
+                )
+                .decoration!
+            as BoxDecoration;
+    expect(box.color, c.accentSoft);
+    expect((box.border! as Border).left.color, c.accent);
+
+    // No motion asked for: the mark and the bar say it, still.
+    await tester.pumpWidget(page(task: AgentTask.writing, still: true));
+    expect(_passes(tester), isEmpty);
+  });
+
   testWidgets('a tag says an assistant had a hand in it', (tester) async {
     await tester.pumpWidget(
       app(
@@ -274,11 +395,15 @@ void main() {
       tester.getSize(find.byTooltip('Assistant drafted')),
       const Size(20, 20),
     );
-    // The mark is the written line, not a glyph from the font.
+    // The mark is drawn, not a glyph from the font.
     expect(find.byType(Icon), findsNothing);
     final marks = tester.widgetList<AgentMark>(find.byType(AgentMark));
     expect(marks.map((m) => m.problem), [false, false, true]);
-    expect(_lines(tester).map(_inkOf), [c.agentMark, c.agentMark, c.bad]);
+    expect(_lines(tester).map((l) => l.color), [
+      c.agentMark,
+      c.agentMark,
+      c.bad,
+    ]);
   });
 
   testWidgets('the mark is a still line until the assistant works', (
@@ -300,13 +425,13 @@ void main() {
     void drawn() => drawings++;
     // The painter asks to be painted again; no widget is built for it.
     moving.addListener(drawn);
-    // Two seconds are one whole round of writing: every drawing is drawn.
-    for (var i = 0; i < 16; i++) {
-      await tester.pump(const Duration(milliseconds: 125));
+    // One whole round of writing: every drawing is drawn, 25 a second.
+    for (var i = 0; i < InkFigure.line.round; i++) {
+      await tester.pump(inkTime);
       expect(_lines(tester).single, same(moving));
     }
     moving.removeListener(drawn);
-    expect(drawings, 16);
+    expect(drawings, InkFigure.line.round);
     expect(tester.takeException(), isNull);
 
     // It goes back to the still line when the work is over.
@@ -351,10 +476,169 @@ void main() {
         ),
       ),
     );
-    // One line for the work under way; a glyph for every other state, and
-    // for an app that brings its own.
-    expect(_lines(tester), hasLength(1));
-    expect(find.byType(Icon), findsNWidgets(AgentWork.values.length));
+    // A drawing for the work under way and one for what waits; a glyph for
+    // every other state, and for an app that brings its own.
+    expect(_lines(tester).map((l) => l.figure), [
+      InkFigure.line,
+      InkFigure.asking,
+    ]);
+    expect(find.byType(Icon), findsNWidgets(AgentWork.values.length - 1));
+    // What waits has knocked. From then on only the work moves.
+    await tester.pump(inkTime * InkFigure.asking.round * InkKnock.times);
+    await tester.pump();
+    expect(_lines(tester).map((l) => l.clock != null), [true, false]);
+  });
+
+  test('every kind of work has words and a drawing of its own', () {
+    const kinds = AgentTask.values;
+    expect({for (final t in kinds) t.label}, hasLength(kinds.length));
+    expect({for (final t in kinds) InkFigure.of(t)}, hasLength(kinds.length));
+  });
+
+  testWidgets('no two drawings look alike, and none is ever empty', (
+    tester,
+  ) async {
+    const size = Size.square(48);
+    const ink = Color(0xff000000);
+    final clock = InkClock.instance;
+    addTearDown(() => clock.tick = 0);
+    await tester.runAsync(() async {
+      final still = <InkFigure, Uint8List>{
+        for (final f in InkFigure.values)
+          f: await _drawn(InkPainter(f, ink), size),
+      };
+      for (final a in InkFigure.values) {
+        for (final b in InkFigure.values) {
+          if (a.index >= b.index) continue;
+          expect(listEquals(still[a], still[b]), isFalse, reason: '$a, $b');
+        }
+      }
+      for (final f in InkFigure.values) {
+        if (f.round == 1) continue;
+        // Eight moments of a round. The quiet subject is always there, at a
+        // quarter of the ink or more, so the shape can be seen.
+        for (var i = 0; i < 8; i++) {
+          clock.tick = f.round * i ~/ 8;
+          final moment = await _drawn(InkPainter(f, ink, clock: clock), size);
+          expect(
+            _amount(moment),
+            greaterThan(_amount(still[f]!) * .25),
+            reason: '$f at $i of 8',
+          );
+        }
+      }
+    });
+  });
+
+  testWidgets('what waits for its owner knocks, and is then still', (
+    tester,
+  ) async {
+    await tester.pumpWidget(app(const Center(child: AgentMark(waiting: true))));
+    final c = pageContext(tester);
+    expect(_lines(tester).single.figure, InkFigure.asking);
+    expect(_lines(tester).single.color, c.accent);
+    expect(_lines(tester).single.clock, isNotNull);
+    await tester.pump(inkTime * InkFigure.asking.round * InkKnock.times);
+    await tester.pump();
+    expect(_lines(tester).single.clock, isNull);
+    await tester.pump(const Duration(minutes: 1));
+    expect(_lines(tester).single.clock, isNull);
+  });
+
+  testWidgets('a tag tells asking, on hold and conflict apart', (tester) async {
+    await tester.pumpWidget(
+      app(
+        const Column(
+          children: [
+            AgentTag('Reads it', compact: true, task: AgentTask.reading),
+            AgentTag('Asks you', compact: true, waiting: true),
+            AgentTag('On hold', compact: true, held: true),
+            AgentTag('Conflict', compact: true, problem: true, waiting: true),
+            AgentTag('Asks you too', waiting: true),
+          ],
+        ),
+      ),
+    );
+    final c = pageContext(tester);
+    expect(_lines(tester).map((l) => (l.figure, l.color)), [
+      (InkFigure.reading, c.agentMark),
+      (InkFigure.asking, c.accent),
+      (InkFigure.paused, c.agentMark),
+      // A conflict comes before a question about it.
+      (InkFigure.line, c.bad),
+      (InkFigure.asking, c.accent),
+    ]);
+    expect(_ink(tester, 'Asks you too'), c.accent);
+    for (final words in ['Reads it', 'Asks you', 'On hold', 'Conflict']) {
+      expect(tester.getSize(find.byTooltip(words)), const Size(20, 20));
+    }
+  });
+
+  testWidgets('a light goes over the words of the work under way', (
+    tester,
+  ) async {
+    Widget page(AgentWork state) => app(
+      Align(
+        alignment: Alignment.topLeft,
+        child: AgentWorkRow('Reading the track titles', state: state),
+      ),
+    );
+    Finder over() => find.descendant(
+      of: find.byType(InkGleam),
+      matching: find.byType(RepaintBoundary),
+    );
+    Future<Uint8List> words() async {
+      final box = tester.renderObject<RenderRepaintBoundary>(over());
+      return (await tester.runAsync(() async {
+        final image = await box.toImage();
+        final bytes = await image.toByteData();
+        image.dispose();
+        return bytes!.buffer.asUint8List();
+      }))!;
+    }
+
+    await tester.pumpWidget(page(AgentWork.done));
+    final place = tester.getRect(find.text('Reading the track titles'));
+    expect(over(), findsNothing);
+
+    await tester.pumpWidget(page(AgentWork.working));
+    // It moves nothing, and no widget is built for it.
+    expect(tester.getRect(find.text('Reading the track titles')), place);
+    final first = tester.widget(find.text('Reading the track titles'));
+    final before = await words();
+    await tester.pump(const Duration(milliseconds: 800));
+    expect(listEquals(await words(), before), isFalse);
+    expect(tester.widget(find.text('Reading the track titles')), same(first));
+
+    await tester.pumpWidget(page(AgentWork.waiting));
+    expect(over(), findsNothing);
+  });
+
+  testWidgets('finished work of a kind keeps the drawing of it', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      app(
+        const Column(
+          children: [
+            AgentWorkRow('Read the album', task: AgentTask.reading),
+            AgentWorkRow('Looked at the cover', task: AgentTask.looking),
+            AgentWorkRow('Did something'),
+          ],
+        ),
+      ),
+    );
+    expect(_lines(tester).map((l) => l.figure), [
+      InkFigure.reading,
+      InkFigure.looking,
+    ]);
+    expect(_lines(tester).map((l) => l.clock), [null, null]);
+    expect(find.byType(Icon), findsOneWidget);
+    // Glyph or drawing, the words start at one place.
+    expect({
+      for (final words in ['Read the album', 'Did something'])
+        tester.getTopLeft(find.text(words)).dx,
+    }, hasLength(1));
   });
 
   testWidgets('the mark takes an app\'s own glyph', (tester) async {
@@ -424,7 +708,7 @@ void main() {
           ),
         )
         .map((d) => (d.decoration! as BoxDecoration).color);
-    expect(dots, [c.text3, c.warn, c.ok, c.warn]);
+    expect(dots, [c.text3, c.accent, c.ok, c.warn]);
   });
 
   testWidgets('a proposal keeps its buttons beside it while there is room', (
@@ -523,7 +807,12 @@ void main() {
     await press(tester, find.text('Allow this time'));
     expect(allowed, 1);
     final c = pageContext(tester);
-    expect(_fillAround(tester, find.text('more')), c.agentSoft);
+    // A card of plain paper, under the clay bubble.
+    final card = _boxAround(tester, find.text('more'));
+    expect(card.color, c.card);
+    expect((card.border! as Border).top.color, c.stroke);
+    expect(_lines(tester).single.figure, InkFigure.asking);
+    expect(_lines(tester).single.color, c.accent);
   });
 
   testWidgets('nothing moves when the system asks for no motion', (
@@ -556,6 +845,30 @@ void main() {
     final still = _lines(tester).single;
     await tester.pump(const Duration(seconds: 1));
     expect(_lines(tester).single.shouldRepaint(still), isFalse);
+
+    // So does what waits, and no light goes over the words.
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(disableAnimations: true),
+        child: app(
+          const Column(
+            children: [
+              AgentMark(waiting: true),
+              AgentWorkRow('Reading', state: AgentWork.working),
+              AgentPresenceChip('Claude Code, reading', working: true),
+            ],
+          ),
+        ),
+      ),
+    );
+    expect(_lines(tester).map((l) => l.clock).nonNulls, isEmpty);
+    expect(
+      find.descendant(
+        of: find.byType(InkGleam),
+        matching: find.byType(RepaintBoundary),
+      ),
+      findsNothing,
+    );
   });
 
   testWidgets('a mark that is off stage does not run', (tester) async {

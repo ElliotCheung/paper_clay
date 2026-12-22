@@ -16,6 +16,9 @@ double _contrast(Color ink, Color fill) {
   return (light + .05) / (dark + .05);
 }
 
+/// A fill that lets some of the page through, as it is seen on it.
+Color _over(Color fill, Color under) => Color.alphaBlend(fill, under);
+
 void main() {
   for (final brightness in Brightness.values) {
     testWidgets('every ink reads on the page, the chrome and a card '
@@ -51,6 +54,11 @@ void main() {
         ('warn', c.warn, c.warnSoft),
         ('bad', c.bad, c.badSoft),
         ('assistant', c.agentMark, c.pageFill),
+        ('assistant on the chrome', c.agentMark, c.chrome),
+        ('assistant on its gold', c.agentMark, _over(c.agentSoft, c.pageFill)),
+        ('a page it touched', c.text2, _over(c.agentSoft, c.pageFill)),
+        ('asks its owner', c.accent, c.card),
+        ('the question in the bubble', c.onAccent, c.accent),
       ]) {
         expect(
           _contrast(ink, fill),

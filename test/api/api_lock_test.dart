@@ -18,8 +18,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:paper_clay/agent.dart';
 import 'package:paper_clay/agent.dart' as agent;
+import 'package:paper_clay/agent_now.dart';
+import 'package:paper_clay/agent_now.dart' as agent_now;
 import 'package:paper_clay/agent_rules.dart';
 import 'package:paper_clay/agent_rules.dart' as agent_rules;
+import 'package:paper_clay/agent_task.dart';
+import 'package:paper_clay/agent_task.dart' as agent_task;
 import 'package:paper_clay/common.dart' as common;
 import 'package:paper_clay/icon_font.dart' as icon_font;
 import 'package:paper_clay/kit.dart' as kit;
@@ -736,5 +740,86 @@ void main() {
     Navigator.of(context).pop();
     await tester.pumpAndSettle();
     await palette;
+  });
+
+  // ---- 0.6.0: agent_now.dart and agent_task.dart by name, and what an
+  // ---- assistant is on --------------------------------------------------
+
+  test('the kinds of work are asked for the way 0.6.0 did', () {
+    const kinds = <AgentTask>[
+      AgentTask.working,
+      AgentTask.reading,
+      AgentTask.looking,
+      AgentTask.listening,
+      AgentTask.writing,
+      AgentTask.checking,
+      AgentTask.arranging,
+      AgentTask.building,
+    ];
+    final List<String> words = [for (final kind in kinds) kind.label];
+    expect(words.first, 'Working');
+    // It is imported by name, and can be imported with a prefix.
+    expect(agent_task.AgentTask.values, containsAll(kinds));
+  });
+
+  testWidgets('what it is on and what waits, the way 0.6.0 did', (
+    tester,
+  ) async {
+    const key = ValueKey('k');
+    const need = AgentNeed(
+      'title',
+      detail: 'detail',
+      count: 3,
+      blocking: true,
+      onPressed: _nothing,
+    );
+    const widgets = <Widget>[
+      AgentNow('name'),
+      AgentNow(
+        'name',
+        key: key,
+        presence: AgentPresence.connected,
+        doing: 'doing',
+        task: AgentTask.reading,
+        on: 'on',
+        progress: .5,
+        note: 'note',
+        needs: [need, AgentNeed('title')],
+        most: 3,
+        tooltip: 'tooltip',
+        onPressed: _nothing,
+      ),
+      AgentNeedRow(need, key: ValueKey('need')),
+    ];
+    await tester.pumpWidget(app(const Column(children: widgets)));
+    const Duration dwell = AgentNow.dwell;
+    expect(dwell, greaterThan(Duration.zero));
+    expect(find.byType(agent_now.AgentNow), findsNWidgets(2));
+    final String title = need.title;
+    final String? detail = need.detail;
+    final int? count = need.count;
+    final bool blocking = need.blocking;
+    final VoidCallback? go = need.onPressed;
+    expect((title, detail, count, blocking), ('title', 'detail', 3, true));
+    expect(go, isNotNull);
+  });
+
+  test('the arguments 0.6.0 added are optional, and are these', () {
+    const widgets = <Widget>[
+      AgentMark(task: AgentTask.reading, waiting: true, held: true),
+      AgentPresenceChip('label', task: AgentTask.reading),
+      AgentTag('label', task: AgentTask.reading, waiting: true, held: true),
+      AgentWorkChip(AgentWork.working, task: AgentTask.reading),
+      AgentWorkRow('title', task: AgentTask.reading),
+      AgentTouched(
+        active: true,
+        working: true,
+        task: AgentTask.reading,
+        progress: .5,
+        waiting: true,
+        child: _box,
+      ),
+    ];
+    expect(widgets, hasLength(6));
   });
 }

@@ -4,6 +4,7 @@
 import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:paper_clay/agent.dart';
+import 'package:paper_clay/agent_now.dart';
 import 'package:paper_clay/paper_clay.dart';
 import 'package:paper_clay/surfaces.dart';
 import 'package:paper_clay/tokens.dart';
@@ -168,6 +169,57 @@ void main() {
         tester.getSize(find.text('prominent')).height,
         closeTo(22 * scale, .5),
       );
+    });
+
+    testWidgets('the assistant\'s line and what waits hold their words at a '
+        'text scale of $scale', (tester) async {
+      _scale(tester, scale);
+      await windowSize(tester, const Size(600, 900));
+      await tester.pumpWidget(
+        app(
+          Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: 256,
+              child: AgentNow(
+                'Claude Code',
+                doing: 'Reading the track titles',
+                on: 'Kind of Blue',
+                onPressed: () {},
+                needs: [
+                  AgentNeed(
+                    'Asks about Blue Train',
+                    detail: '2 questions about your print',
+                    blocking: true,
+                    onPressed: () {},
+                  ),
+                  AgentNeed('Drafts to approve', count: 3, onPressed: () {}),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      final whole = tester.getRect(find.byType(AgentNow));
+      for (final words in [
+        'Waiting for you',
+        'Asks about Blue Train',
+        '2 questions about your print',
+        'Drafts to approve',
+        'Reading the track titles',
+        'Kind of Blue · Claude Code',
+      ]) {
+        final text = tester.getRect(find.text(words));
+        expect(whole.contains(text.topLeft), isTrue, reason: words);
+        expect(text.bottom, lessThanOrEqualTo(whole.bottom), reason: words);
+      }
+      final (words, card) = _heights<AgentNeedRow>(
+        tester,
+        'Asks about Blue Train',
+      );
+      expect(card, greaterThan(words));
     });
 
     testWidgets('settings tabs and the search hold their words at a text '

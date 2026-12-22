@@ -19,7 +19,9 @@ here before it builds a widget of its own: see [paper_clay first](#paper_clay-fi
 | `window_frame.dart` | `WindowFrameTheme`, which tints the native title bar to the app's brightness over the app's own method channel, and `WindowFrame` (`connect`, `setDark`). |
 | `icon_font.dart` | The bundled icon font: Phosphor Icons, regular weight, outlines scaled up by a fifth (`fonts/Phosphor.ttf`, MIT, see `fonts/Phosphor-LICENSE.txt`). `iconFont` is the family name to give `IconData`. |
 | `paper_clay.dart` | Exports all of the above. |
-| `agent.dart` | Since 0.3.0, and imported by name. One look for what an assistant does in an app: `AgentMark` (a line written by hand, which moves while the assistant works) and `agentGlyph`, `AgentPresenceChip` and `AgentPresenceDot`, `AgentTag`, `AgentWork` with `AgentWorkChip` and `AgentWorkRow`, `AgentTouched`, `AgentProposal`, `AgentAsk`. See [Assistant work](#assistant-work). |
+| `agent.dart` | Since 0.3.0, and imported by name. One look for what an assistant does in an app: `AgentMark` (a small drawing by hand, which moves while the assistant works) and `agentGlyph`, `AgentPresenceChip` and `AgentPresenceDot`, `AgentTag`, `AgentWork` with `AgentWorkChip` and `AgentWorkRow`, `AgentTouched`, `AgentProposal`, `AgentAsk`. See [Assistant work](#assistant-work). |
+| `agent_now.dart` | Since 0.6.0, and imported by name. `AgentNow` for the foot of a sidebar: what the assistant is on now, and over it what waits for its owner, as a list of `AgentNeed` (`AgentNeedRow` for one by itself). See [Assistant work](#assistant-work). |
+| `agent_task.dart` | Since 0.6.0, and imported by name. `AgentTask`: the kind of work, which decides what is drawn. Plain Dart, so a bridge can name it. See [Assistant work](#assistant-work). |
 | `agent_rules.dart` | Since 0.4.1, and imported by name. Three small rules that let an assistant keep working while its owner moves about the app: `AgentHandles` (a name that stays), `AgentRevisions` (a count for each thing) and `AgentQueue` (a place to wait). Plain Dart; it draws nothing. See [Assistant work](#assistant-work). |
 | `tokens.dart` | Since 0.5.0, and imported by name. The colours and text sizes the apps had written out as numbers: `noColor`, the veils `scrim` and `scrimDeep`, the shadows `sheetShadow` and `liftShadow`, `sheetInk` and `sheetInk2` for what is written on `context.sheet`, and `context.micro`, `context.fine`, `context.small`, `context.prominent` and `context.reading`. See [Text size, contrast and long lists](#text-size-contrast-and-long-lists). |
 | `lists.dart` | Since 0.5.0, and imported by name. `SideList`: the rows of a long sidebar, built as they scroll into view. |
@@ -84,38 +86,85 @@ import 'package:paper_clay/agent.dart';
 
 | When | Use |
 | --- | --- |
+| The sidebar says what the assistant is on, and what waits for its owner | `AgentNow` at its foot: `doing: 'Reading the track titles'`, `on: 'Kind of Blue'`, and an `AgentNeed` for each thing that waits |
 | Naming an assistant anywhere: a heading, a sidebar row | `AgentMark`, the written line in its gold |
-| The assistant is on something now | `working: true` on `AgentMark`, `AgentPresenceChip` or `AgentTag`: the line is written again and again. `AgentWorkChip` and `AgentWorkRow` do it by themselves for `AgentWork.working` |
-| The status bar says who is connected and what it is doing | `AgentPresenceChip`, or `AgentPresenceDot` beside your own words |
+| The assistant is on something now | `working: true` on `AgentMark`, `AgentPresenceChip`, `AgentTag` or `AgentTouched`, with the `task` it is on. `AgentWorkChip` and `AgentWorkRow` move by themselves for `AgentWork.working` |
+| A status bar says who is connected and what it is doing | `AgentPresenceChip`, or `AgentPresenceDot` beside your own words |
 | An assistant asks to connect, or asks a question | `AgentAsk`: what it asks, what a yes allows and what it does not, the buttons |
-| The list of what it did | `AgentWorkRow` per line, with an `AgentWork` state |
+| The list of what it did | `AgentWorkRow` per line, with an `AgentWork` state and the `task` it was |
 | A state on its own | `AgentWorkChip` |
-| Something on the page is what it is working on | `AgentTouched` around it |
+| Something on the page is what it is working on | `AgentTouched` around it, `working: true` while it is |
 | A row or a card it had a hand in | `AgentTag('Added by assistant')`, or `compact: true` in a crowded row |
+| A row or a card it asks something about | `AgentTag('Asks you', waiting: true)` |
+| What it wants to do is on hold, and goes on by itself | `held: true` on `AgentTag` or `AgentMark` |
 | A change it suggests, waiting for you | `AgentProposal`, with your Accept and Dismiss buttons |
 
-Four rules make it one look. The widgets hold the first three; the fourth is for the app.
+Five rules make it one look. The widgets hold the first four; the fifth is for the app.
 
-1. **One colour.** What an assistant did, proposes or touched is gold: `context.agentMark` on
+1. **Gold is the assistant's hand.** What it did, proposes or touched is gold: `context.agentMark` on
    `context.agentSoft`. Nothing else in an app is gold.
-2. **Gold is not approval.** Green is what the owner accepted. Finished assistant work stays gold
+2. **Clay is its owner's turn.** What waits for them is on plain paper with a hairline round it,
+   under a clay bubble with a question in it: the app's one accent, as on the button that answers.
+   What moves goes on by itself. What stands still in clay is theirs, so the two are told apart by
+   colour, by shape and by whether they move. The bubble knocks three times when it appears and then
+   rests: it may stand there for hours, and what waits patiently does not tug at a sleeve.
+3. **Gold is not approval.** Green is what the owner accepted. Finished assistant work stays gold
    (`AgentWork.done` is gold, not green) until they accept it, and then the app shows that its own
    way.
-3. **Quiet when it is fine.** Finished work is its glyph and what it was. Any other state says so in
-   words: `Working`, `Waiting for you`, `Refused`, `Failed`, `Ended`. What waits for the owner takes
-   the app's warning colour, because it is the one thing here that needs them.
-4. **Say what a yes means.** An `AgentAsk` gets a `description` of what the assistant will be able
+4. **Quiet when it is fine.** Work under way is a small drawing and a light over plain words, never a
+   block of colour. Finished work is its mark and what it was. Any other state says so in words:
+   `Working`, `Waiting for you`, `Refused`, `Failed`, `Ended`.
+5. **Say what a yes means.** An `AgentAsk` gets a `description` of what the assistant will be able
    to do and what it will not, and always a way to decline.
 
 The library only draws. It knows nothing of MCP or of an app's bridge: the app decides what an
 assistant may do and passes in the words.
 
-**The mark.** Since 0.4.1 the mark of an assistant is one line written by hand, with the pen's tip
-at its end, in place of a robot glyph. It stands still while an assistant is there. While the
-assistant works, the line is written in, held a moment and taken up again, eight drawings a second,
-each a little different, as a line redrawn by hand is. Only one thing moves in a line of a list:
-the mark at its start, not the one in its `Working` pill. It stands still where the system asks for
-no motion. An app that passes its own `icon` keeps a still glyph.
+**What it is on, and what it needs.** `AgentNow` answers the two questions a person has when they
+look up from their own work, each in a place of its own:
+
+```dart
+import 'package:paper_clay/agent_now.dart';
+import 'package:paper_clay/agent_task.dart';
+
+AgentNow(
+  'Claude Code',
+  doing: 'Reading the track titles', // null when it is on nothing
+  on: 'Kind of Blue',
+  task: AgentTask.reading,
+  needs: [
+    AgentNeed('Asks about Blue Train', blocking: true, onPressed: openQuestion),
+    AgentNeed('Drafts to approve', count: 3, onPressed: openInbox),
+  ],
+  onPressed: showActivity,
+)
+```
+
+The assistant's own line keeps its place and its height whether it works or not, and what waits comes
+up over it, so nothing under a person's hand moves. Requests can follow each other faster than words
+can be read, so each is shown for at least `AgentNow.dwell`. `blocking` is for what the assistant
+cannot go on without: a question it asked, a permission. It gets a card, and a screen reader says it.
+Work that is finished and can be looked at any time is a plain row with a count.
+
+**The drawings.** The mark of an assistant is one line written by hand, with the pen's tip at its
+end. While the assistant works, the mark is drawn for the kind of work, twenty-five times a second
+from one clock. A quiet subject is there all the time and ink moves over it, so the shape can be read
+at any moment and no drawing is ever empty. Still, it is all in full ink: that is finished work.
+
+| `AgentTask` | The drawing | On the page, in `AgentTouched` |
+| --- | --- | --- |
+| `working` | The assistant's own line, written and taken up again | A soft light goes over it |
+| `reading` | Lines of print, and an eye that runs along them | A soft light goes over it |
+| `looking` | A picture, and an eye that goes over the hill and up to the sun | Its edges glow and dim |
+| `listening` | Strokes that rise and fall as sound does | With `progress`, a line is written along its foot |
+| `writing` | A pen, and the line it leaves | The bar beside it is written by hand |
+| `checking` | A glass that circles over lines | A soft light goes over it |
+| `arranging` | Blocks that change places | The bar beside it is written by hand |
+| `building` | Bricks laid one on another | The bar beside it is written by hand |
+
+In a line of a list the mark at its start moves and a light goes over its words; the mark in its
+`Working` pill stands still. Everything stands still where the system asks for no motion. An app that
+passes its own `icon` keeps a still glyph.
 
 ### Keeping an assistant's place
 
@@ -288,13 +337,15 @@ package is young, not that its API is loose: it promises more than
 **What is frozen from 0.2.0 on.** Every public name in the five libraries, and the way each one is
 called. A library added later is frozen the same way from the version that adds it: `agent.dart`
 from 0.3.0, `surfaces.dart` from 0.4.0, `agent_rules.dart` from 0.4.1, `tokens.dart` and
-`lists.dart` from 0.5.0.
+`lists.dart` from 0.5.0, `agent_now.dart` and `agent_task.dart` from 0.6.0.
 
 - No widget, function, constant, token or enum value is removed or renamed.
 - No argument is removed, renamed, made required, or given a narrower type.
 - `paper_clay.dart` exports the five libraries above and nothing else.
 - The values in `ChipTone` are final. Apps switch on every one of them, so a new tone would break
-  their builds. The same holds for `AgentWork` and `AgentPresence`.
+  their builds. The same holds for `AgentWork` and `AgentPresence`. `AgentTask` is the exception, and
+  says so: an app names the kind of work and never switches over all of them, so a new kind of work
+  can be added.
 
 **Where it can still grow.** There are three ways, and none of them touches app code:
 
@@ -325,7 +376,7 @@ memory:
 - `api_lock_test.dart` calls every widget and function the way 0.2.0 allowed, once with the fewest
   arguments and once with all of them. It has to keep compiling, unchanged.
 - `public_names_test.dart` compares the package with lists of names. `names_0.2.txt` is what 0.2.0
-  published, `names_0.3.txt` what 0.3.0 did, `names_0.4.txt` what 0.4.0 did, `names_0.4.1.txt` what 0.4.1 did and `names_0.5.txt` what 0.5.0 did. They are never edited: a
+  published, `names_0.3.txt` what 0.3.0 did, and so on to `names_0.6.txt`. They are never edited: a
   missing name fails.
   `names.txt` is what is published today: a new name fails until the list is regenerated, so nothing
   is added by accident.

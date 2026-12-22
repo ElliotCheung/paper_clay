@@ -21,7 +21,9 @@ const barrel = 'paper_clay.dart';
 /// not export them (see "Stability" in the README).
 const byName = [
   'agent.dart',
+  'agent_now.dart',
   'agent_rules.dart',
+  'agent_task.dart',
   'lists.dart',
   'surfaces.dart',
   'tokens.dart',

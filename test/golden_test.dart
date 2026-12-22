@@ -24,6 +24,8 @@ import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:paper_clay/agent.dart';
+import 'package:paper_clay/agent_now.dart';
+import 'package:paper_clay/agent_task.dart';
 import 'package:paper_clay/paper_clay.dart';
 import 'package:paper_clay/surfaces.dart';
 import 'package:paper_clay/tokens.dart';
@@ -215,6 +217,144 @@ Widget _kitPage() => Builder(
   ),
 );
 
+void _nothing() {}
+
+/// An assistant at work, what waits for its owner, and the marks both leave
+/// on a page. The moving ones are caught at one moment, the same each time:
+/// a test's clock runs only as far as it is pumped.
+Widget _assistantPage() => Builder(
+  builder: (context) => ColoredBox(
+    color: context.chrome,
+    child: Padding(
+      padding: const EdgeInsets.all(20),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 256,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const AgentNow('Off', presence: AgentPresence.off),
+                const AgentNow('Name', onPressed: _nothing),
+                const AgentNow('Name', presence: AgentPresence.paused),
+                const AgentNow(
+                  'Name',
+                  doing: 'Listening',
+                  on: 'Album',
+                  task: AgentTask.listening,
+                  progress: .43,
+                ),
+                const AgentNow(
+                  'Name',
+                  doing: 'Looking',
+                  on: 'Album',
+                  task: AgentTask.looking,
+                  needs: [
+                    AgentNeed(
+                      'Asks you',
+                      detail: '2 questions',
+                      blocking: true,
+                      onPressed: _nothing,
+                    ),
+                    AgentNeed('Drafts', count: 3, onPressed: _nothing),
+                  ],
+                ),
+                const SideLabel('Kinds'),
+                for (final kind in AgentTask.values)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 3, 8, 3),
+                    child: Row(
+                      children: [
+                        AgentMark(size: 20, working: true, task: kind),
+                        const SizedBox(width: 10),
+                        AgentMark(size: 20, task: kind),
+                        const SizedBox(width: 10),
+                        AgentMark(size: 14, task: kind),
+                        const SizedBox(width: 10),
+                        Text(kind.label, style: context.caption),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 24),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    AgentWorkChip(AgentWork.working, task: AgentTask.reading),
+                    AgentWorkChip(AgentWork.done),
+                    AgentWorkChip(AgentWork.waiting),
+                    AgentWorkChip(AgentWork.failed),
+                    AgentTag('Reads', compact: true, task: AgentTask.reading),
+                    AgentTag('Asks', compact: true, waiting: true),
+                    AgentTag('On hold', compact: true, held: true),
+                    AgentTag('Conflict', compact: true, problem: true),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                const AgentWorkRow(
+                  'Reading',
+                  time: '14:07',
+                  state: AgentWork.working,
+                  task: AgentTask.reading,
+                ),
+                const AgentWorkRow(
+                  'Asking',
+                  time: '14:06',
+                  state: AgentWork.waiting,
+                ),
+                const AgentWorkRow(
+                  'Drafted',
+                  time: '14:05',
+                  task: AgentTask.writing,
+                ),
+                const SizedBox(height: 12),
+                AgentAsk(
+                  title: 'Asks about your print',
+                  description: 'Nothing is approved.',
+                  actions: [
+                    FilledButton(onPressed: () {}, child: const Text('Answer')),
+                    Button(onPressed: () {}, child: const Text('Decline')),
+                  ],
+                ),
+                for (final (task, progress, waiting) in const [
+                  (null, null, false),
+                  (AgentTask.reading, null, false),
+                  (AgentTask.looking, null, false),
+                  (AgentTask.writing, null, false),
+                  (AgentTask.listening, .43, false),
+                  (null, null, true),
+                ])
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: AgentTouched(
+                      active: true,
+                      working: task != null,
+                      task: task,
+                      progress: progress,
+                      waiting: waiting,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        child: Text(task?.label ?? 'Touched'),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
+  ),
+);
+
 void main() {
   setUpAll(() async {
     final basedir = (goldenFileComparator as LocalFileComparator).basedir;
@@ -233,6 +373,15 @@ void main() {
     ) async {
       await _show(tester, brightness, _kitPage());
       await _matches(tester, 'kit_$theme');
+    });
+
+    testWidgets('an assistant at work, and what waits ($theme)', (
+      tester,
+    ) async {
+      await _show(tester, brightness, _assistantPage());
+      // Into the round: ink on its way, the light over the words.
+      await tester.pump(const Duration(milliseconds: 880));
+      await _matches(tester, 'assistant_$theme');
     });
 
     testWidgets('the search over a page ($theme)', (tester) async {

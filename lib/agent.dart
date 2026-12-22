@@ -3,16 +3,23 @@
 /// Every app in the family can be operated by an assistant over MCP. This
 /// library is how that work is shown, so that it reads the same in each app:
 ///
-/// * **One colour.** What an assistant did, proposes or touched is gold
-///   (`context.agentMark` on `context.agentSoft`), under one mark: a line
-///   written by hand. It stands still while an assistant is there, and is
-///   written again and again while it works. Nothing else in an app is gold.
-/// * **Gold is not approval.** An app's green says that its owner accepted
+/// * **Gold is the assistant's hand.** What it did, proposes or touched is
+///   gold (`context.agentMark` on `context.agentSoft`), under one mark: a
+///   line written by hand. While it works, the mark is drawn for the kind of
+///   work it is on ([AgentTask]) and moves, and a light goes over the words.
+///   Nothing else in an app is gold.
+/// * **Clay is its owner's turn.** What waits for them is on plain paper
+///   with a hairline round it, under a clay bubble with a question in it: the
+///   app's one accent, as on the button that answers. It stands still, so it
+///   is never mistaken for work that goes on by itself./// * **Gold is not approval.** An app's green says that its owner accepted
 ///   something. Finished assistant work stays gold until they do.
 /// * **Plain words for where it stands.** [AgentWork] has six states, each
 ///   with words of its own, and none is told by colour alone.
 /// * **Quiet when it is fine.** Finished work says nothing more than what
-///   it was. Work that waits for its owner is the loudest thing here.
+///   it was.
+///
+/// What the assistant is on now, and what waits for its owner, in one piece
+/// for a sidebar: `AgentNow` in `agent_now.dart`.
 ///
 /// The widgets only draw. They know nothing of MCP or of any app's bridge:
 /// the app decides what an assistant may do, and passes in the words.
@@ -24,12 +31,11 @@
 /// ```
 library;
 
-import 'dart:async';
-import 'dart:math' as math;
-
 import 'package:fluent_ui/fluent_ui.dart';
 
+import 'agent_task.dart';
 import 'common.dart';
+import 'src/agent_ink.dart';
 import 'theme.dart';
 
 /// The glyph that was the mark of an assistant until 0.4.1 (Phosphor's
@@ -37,9 +43,7 @@ import 'theme.dart';
 /// glyph back passes it as `icon`.
 const agentGlyph = IconData(0xe762, fontFamily: iconFont);
 
-const _working = IconData(0xe094, fontFamily: iconFont);
 const _done = IconData(0xe182, fontFamily: iconFont);
-const _waiting = IconData(0xe4c2, fontFamily: iconFont);
 const _refused = IconData(0xe3de, fontFamily: iconFont);
 const _failed = IconData(0xe4e2, fontFamily: iconFont);
 const _ended = IconData(0xe3a0, fontFamily: iconFont);
@@ -99,35 +103,98 @@ enum AgentPresence {
   paused,
 }
 
-IconData _glyphOf(AgentWork state) => switch (state) {
-  AgentWork.working => _working,
-  AgentWork.done => _done,
-  AgentWork.waiting => _waiting,
-  AgentWork.refused => _refused,
-  AgentWork.failed => _failed,
-  AgentWork.ended => _ended,
-};
-
-/// The small mark of a state. Work under way is the written line, moving;
-/// every other state is a still glyph.
+/// The mark of a state. Work under way is drawn for its kind, and moves.
+/// What waits for its owner is the bubble that asks, which knocks when it
+/// appears. Every other state is a still glyph, and finished work of a kind
+/// the still drawing of it.
 Widget _stateMark(
   AgentWork state,
-  Color ink,
-  IconData? icon, {
+  Color ink, {
+  required double size,
+  Color? through,
+  IconData? icon,
+  AgentTask? task,
   bool moving = true,
-}) => icon == null && state == AgentWork.working
-    ? _WrittenLine(size: 12, color: ink, working: moving)
-    : Icon(icon ?? _glyphOf(state), size: 12, color: ink);
+}) {
+  if (icon != null) return Icon(icon, size: 12, color: ink);
+  final glyph = switch (state) {
+    AgentWork.working || AgentWork.waiting => null,
+    AgentWork.done => task == null ? _done : null,
+    AgentWork.refused => _refused,
+    AgentWork.failed => _failed,
+    AgentWork.ended => _ended,
+  };
+  if (glyph != null) return Icon(glyph, size: 12, color: ink);
+  if (state == AgentWork.waiting) {
+    return InkKnock(size: size, color: ink, through: through, knocks: moving);
+  }
+  return InkMark(
+    InkFigure.of(task ?? AgentTask.working),
+    size: size,
+    color: ink,
+    moving: moving && state == AgentWork.working,
+  );
+}
 
-/// The fill and the ink of a state. Working and done are the assistant's
-/// own gold; what needs its owner, or went wrong, takes the app's own
-/// warning colours so it cannot be missed; what is over goes quiet.
-(Color, Color) _tones(BuildContext context, AgentWork state) => switch (state) {
-  AgentWork.working || AgentWork.done => (context.agentSoft, context.agentMark),
-  AgentWork.waiting => (context.warnSoft, context.warn),
-  AgentWork.refused || AgentWork.failed => (context.badSoft, context.bad),
-  AgentWork.ended => (context.subtle, context.text2),
+/// The fill, the ink and the edge of a state. Working and done are the
+/// assistant's own gold. What waits for its owner is clay on plain paper with
+/// a hairline round it: the only one of them with an edge, so it is told from
+/// work by its shape as well. What went wrong takes the app's error colour,
+/// and what is over goes quiet.
+({Color fill, Color ink, Color? edge}) _tones(
+  BuildContext context,
+  AgentWork state,
+) => switch (state) {
+  AgentWork.working || AgentWork.done => (
+    fill: context.agentSoft,
+    ink: context.agentMark,
+    edge: null,
+  ),
+  AgentWork.waiting => (
+    fill: context.card,
+    ink: context.accent,
+    edge: context.accent.withValues(alpha: .45),
+  ),
+  AgentWork.refused ||
+  AgentWork.failed => (fill: context.badSoft, ink: context.bad, edge: null),
+  AgentWork.ended => (fill: context.subtle, ink: context.text2, edge: null),
 };
+
+/// A mark and a few words in a pill.
+class _Pill extends StatelessWidget {
+  final ({Color fill, Color ink, Color? edge}) tones;
+  final Widget mark;
+  final String label;
+  const _Pill(this.tones, {required this.mark, required this.label});
+  @override
+  Widget build(BuildContext context) => Container(
+    // An edge takes its line out of the room inside, so every pill is as
+    // tall as the next.
+    padding: tones.edge == null
+        ? const EdgeInsets.symmetric(horizontal: 8, vertical: 2)
+        : const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+    decoration: BoxDecoration(
+      color: tones.fill,
+      border: tones.edge == null ? null : Border.all(color: tones.edge!),
+      borderRadius: BorderRadius.circular(999),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        mark,
+        const SizedBox(width: 5),
+        Flexible(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.caption.copyWith(color: tones.ink),
+          ),
+        ),
+      ],
+    ),
+  );
+}
 
 Duration _quick(BuildContext context) => MediaQuery.disableAnimationsOf(context)
     ? Duration.zero
@@ -151,8 +218,8 @@ class _Role extends StatelessWidget {
 /// Put it wherever an app says "an assistant": beside its name, on a
 /// sidebar row (`SideRow(leading: AgentMark(size: 17))`), in a heading.
 /// With [working] the line is written again and again, which says that the
-/// assistant is on something now. It stands still where the system asks for
-/// no motion.
+/// assistant is on something now; with a [task] as well, the drawing says
+/// what. It stands still where the system asks for no motion.
 class AgentMark extends StatelessWidget {
   final double size;
 
@@ -160,31 +227,57 @@ class AgentMark extends StatelessWidget {
   /// collides with something.
   final bool problem;
 
-  /// A glyph in place of the written line, where an app has its own for
+  /// A glyph in place of the drawing, where an app has its own for
   /// assistants. A glyph does not move.
   final IconData? icon;
 
-  /// Whether the assistant is at work now. The line then moves.
+  /// Whether the assistant is at work now. The drawing then moves.
   final bool working;
+
+  /// The kind of work, which decides what is drawn: lines being read, a pen
+  /// that writes. Without it, the assistant's own line.
+  final AgentTask? task;
+
+  /// The assistant asks its owner something: the bubble with a question in
+  /// it, in the app's accent. It knocks when it appears and is then still.
+  final bool waiting;
+
+  /// What the assistant wants to do is on hold: it goes on by itself once
+  /// the app is free, and its owner need not do anything. Two still strokes.
+  final bool held;
   const AgentMark({
     super.key,
     this.size = 14,
     this.problem = false,
     this.icon,
     this.working = false,
+    this.task,
+    this.waiting = false,
+    this.held = false,
   });
   @override
   Widget build(BuildContext context) {
-    final color = problem ? context.bad : context.agentMark;
-    return icon == null
-        ? _WrittenLine(size: size, color: color, working: working)
-        : Icon(icon, size: size, color: color);
+    final color = problem
+        ? context.bad
+        : waiting
+        ? context.accent
+        : context.agentMark;
+    if (icon != null) return Icon(icon, size: size, color: color);
+    if (waiting) {
+      return InkKnock(size: size, color: color, through: context.onAccent);
+    }
+    return InkMark(
+      held ? InkFigure.paused : InkFigure.of(task ?? AgentTask.working),
+      size: size,
+      color: color,
+      moving: working,
+    );
   }
 }
 
-/// A small dot for whether an assistant is there: green when connected,
-/// amber when it asks or is paused, grey when off. Always beside words
-/// that say the same.
+/// A small dot for whether an assistant is there: green when connected, clay
+/// when it asks to be let in, amber when paused, grey when off. Always beside
+/// words that say the same.
 class AgentPresenceDot extends StatelessWidget {
   final AgentPresence presence;
   final double size;
@@ -196,7 +289,8 @@ class AgentPresenceDot extends StatelessWidget {
     decoration: BoxDecoration(
       color: switch (presence) {
         AgentPresence.connected => context.ok,
-        AgentPresence.asking || AgentPresence.paused => context.warn,
+        AgentPresence.asking => context.accent,
+        AgentPresence.paused => context.warn,
         AgentPresence.off => context.text3,
       },
       shape: BoxShape.circle,
@@ -206,6 +300,9 @@ class AgentPresenceDot extends StatelessWidget {
 
 /// One line for a status bar: the assistant's glyph, whether it is there,
 /// and what it is doing. A press opens whatever the app keeps behind it.
+///
+/// One line is little: who, what and on what do not fit it. A sidebar has
+/// room for `AgentNow` (`agent_now.dart`), which also says what waits.
 class AgentPresenceChip extends StatelessWidget {
   /// Who is connected and what it is doing, in the app's words: "Claude
   /// Code, reading the open album", "Assistant off".
@@ -217,6 +314,9 @@ class AgentPresenceChip extends StatelessWidget {
 
   /// Whether the assistant is at work now: the mark then moves.
   final bool working;
+
+  /// The kind of work, which decides what the mark draws.
+  final AgentTask? task;
   const AgentPresenceChip(
     this.label, {
     super.key,
@@ -225,6 +325,7 @@ class AgentPresenceChip extends StatelessWidget {
     this.icon,
     this.onPressed,
     this.working = false,
+    this.task,
   });
 
   @override
@@ -247,16 +348,20 @@ class AgentPresenceChip extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                AgentMark(size: 12, icon: icon, working: working),
+                AgentMark(size: 14, icon: icon, working: working, task: task),
                 const SizedBox(width: 6),
                 AgentPresenceDot(presence),
                 const SizedBox(width: 6),
                 Flexible(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.caption,
+                  child: InkGleam(
+                    light: context.agentMark,
+                    moving: working,
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.caption,
+                    ),
                   ),
                 ),
               ],
@@ -273,19 +378,32 @@ class AgentPresenceChip extends StatelessWidget {
 /// "Assistant drafted".
 ///
 /// The full tag is a gold pill with the words in it. [compact] is the
-/// glyph alone in a small gold circle, for a crowded row; the words are
+/// drawing alone in a small gold circle, for a crowded row; the words are
 /// then its tooltip and what a screen reader says.
+///
+/// With [waiting] it says that the assistant asks its owner something about
+/// this: clay on plain paper, or the bubble by itself.
 class AgentTag extends StatelessWidget {
   final String label;
   final bool compact;
 
-  /// The assistant's work here collides with something: the glyph and the
-  /// words turn to the app's error colour.
+  /// The assistant's work here collides with something: the tag turns to the
+  /// app's error colour.
   final bool problem;
   final IconData? icon;
 
   /// Whether the assistant is at work on this now: the mark then moves.
   final bool working;
+
+  /// What it does or did here, which decides what the mark draws.
+  final AgentTask? task;
+
+  /// Whether this waits for its owner.
+  final bool waiting;
+
+  /// Whether what the assistant wants to do here is on hold, and goes on by
+  /// itself.
+  final bool held;
   const AgentTag(
     this.label, {
     super.key,
@@ -293,11 +411,22 @@ class AgentTag extends StatelessWidget {
     this.problem = false,
     this.icon,
     this.working = false,
+    this.task,
+    this.waiting = false,
+    this.held = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    final ink = problem ? context.bad : context.agentMark;
+    final asks = waiting && !problem;
+    final tones = _tones(
+      context,
+      problem
+          ? AgentWork.failed
+          : asks
+          ? AgentWork.waiting
+          : AgentWork.done,
+    );
     if (compact) {
       // The tooltip is also what a screen reader says.
       return Tooltip(
@@ -305,39 +434,38 @@ class AgentTag extends StatelessWidget {
         child: Container(
           width: 20,
           height: 20,
-          decoration: BoxDecoration(
-            color: context.agentSoft,
-            shape: BoxShape.circle,
-          ),
+          alignment: Alignment.center,
+          // A bubble is a shape of its own and fills the place. Every other
+          // mark lies on the assistant's gold.
+          decoration: asks && icon == null
+              ? null
+              : BoxDecoration(
+                  color: asks ? context.accentSoft : tones.fill,
+                  shape: BoxShape.circle,
+                ),
           child: AgentMark(
-            size: 12,
+            size: asks && icon == null ? 19 : 14,
             problem: problem,
             icon: icon,
             working: working,
+            task: task,
+            waiting: asks,
+            held: held,
           ),
         ),
       );
     }
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(
-        color: context.agentSoft,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          AgentMark(size: 12, problem: problem, icon: icon, working: working),
-          const SizedBox(width: 4),
-          Flexible(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: context.caption.copyWith(color: ink),
-            ),
-          ),
-        ],
+    return _Pill(
+      tones,
+      label: label,
+      mark: AgentMark(
+        size: icon == null ? 14 : 12,
+        problem: problem,
+        icon: icon,
+        working: working,
+        task: task,
+        waiting: asks,
+        held: held,
       ),
     );
   }
@@ -352,35 +480,36 @@ class AgentWorkChip extends StatelessWidget {
   /// in app", "Asks you".
   final String? label;
   final IconData? icon;
-  const AgentWorkChip(this.state, {super.key, this.label, this.icon});
+
+  /// The kind of work, which decides what the mark draws while it goes on
+  /// and when it is done.
+  final AgentTask? task;
+  const AgentWorkChip(
+    this.state, {
+    super.key,
+    this.label,
+    this.icon,
+    this.task,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final (fill, ink) = _tones(context, state);
+    final tones = _tones(context, state);
     // In a line that already moves, this mark stands still: one thing
     // moves at a time.
     final moving =
         context.dependOnInheritedWidgetOfExactType<_MovesAlready>() == null;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(
-        color: fill,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _stateMark(state, ink, icon, moving: moving),
-          const SizedBox(width: 4),
-          Flexible(
-            child: Text(
-              label ?? state.label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: context.caption.copyWith(color: ink),
-            ),
-          ),
-        ],
+    return _Pill(
+      tones,
+      label: label ?? state.label,
+      mark: _stateMark(
+        state,
+        tones.ink,
+        size: 14,
+        through: context.onAccent,
+        icon: icon,
+        task: task,
+        moving: moving,
       ),
     );
   }
@@ -417,6 +546,11 @@ class AgentWorkRow extends StatefulWidget {
   final Widget? details;
   final bool initiallyOpen;
   final Widget? trailing;
+
+  /// The kind of work. The line then begins with the drawing of it, so that
+  /// a list says at a glance what was read, what was looked at and what was
+  /// written.
+  final AgentTask? task;
   const AgentWorkRow(
     this.title, {
     super.key,
@@ -427,11 +561,15 @@ class AgentWorkRow extends StatefulWidget {
     this.details,
     this.initiallyOpen = false,
     this.trailing,
+    this.task,
   });
 
   @override
   State<AgentWorkRow> createState() => _AgentWorkRowState();
 }
+
+/// The mark at the start of a line.
+const _rowMark = 16.0;
 
 class _AgentWorkRowState extends State<AgentWorkRow> {
   late var _open = widget.initiallyOpen;
@@ -439,7 +577,7 @@ class _AgentWorkRowState extends State<AgentWorkRow> {
   @override
   Widget build(BuildContext context) {
     final w = widget;
-    final (_, ink) = _tones(context, w.state);
+    final ink = _tones(context, w.state).ink;
     final spoken = w.stateLabel != null || w.state != AgentWork.done;
     Widget line(bool hovered) => AnimatedContainer(
       duration: _quick(context),
@@ -454,14 +592,30 @@ class _AgentWorkRowState extends State<AgentWorkRow> {
           if (w.time != null)
             SizedBox(width: 44, child: Text(w.time!, style: context.caption)),
           Padding(
-            padding: const EdgeInsets.only(top: 3, right: 8),
-            child: _stateMark(w.state, ink, null),
+            padding: const EdgeInsets.only(top: 2, right: 8),
+            // A glyph is smaller than a drawing. Both have the same place.
+            child: SizedBox.square(
+              dimension: _rowMark,
+              child: Center(
+                child: _stateMark(
+                  w.state,
+                  ink,
+                  size: _rowMark,
+                  through: context.onAccent,
+                  task: w.task,
+                ),
+              ),
+            ),
           ),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(w.title),
+                InkGleam(
+                  light: context.agentMark,
+                  moving: w.state == AgentWork.working,
+                  child: Text(w.title),
+                ),
                 if (w.detail != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 1),
@@ -507,7 +661,7 @@ class _AgentWorkRowState extends State<AgentWorkRow> {
         if (_open)
           Padding(
             padding: EdgeInsets.fromLTRB(
-              (w.time == null ? 0 : 44) + 26,
+              (w.time == null ? 0 : 44) + 6 + _rowMark + 8,
               2,
               6,
               8,
@@ -520,47 +674,112 @@ class _AgentWorkRowState extends State<AgentWorkRow> {
 }
 
 /// Marks what an assistant's work touches: a gold wash, a gold bar down
-/// the left edge and the glyph in the corner.
+/// the left edge and the mark in the corner.
 ///
-/// It only decorates. The child keeps its size and its place whether
+/// By itself it is still: the assistant was here. With [working] it is at
+/// work here now, and how that looks depends on the [task]: a soft light goes
+/// over what it reads, the edges of what it looks at glow and dim, and the bar
+/// is written by hand while it writes. With [progress] a line is written along
+/// the foot as far as the work is. With [waiting] the assistant asks something
+/// about this, and it is clay and still.
+////// It only decorates. The child keeps its size and its place whether
 /// [active] or not, so a mark coming or going moves nothing, and the focus
 /// stays where it was.
 class AgentTouched extends StatelessWidget {
   final bool active;
 
-  /// What the assistant is doing here: the glyph's tooltip, and what a
+  /// What the assistant is doing here: the mark's tooltip, and what a
   /// screen reader says while the mark is on.
   final String? label;
   final IconData? icon;
+
+  /// Whether it is at work here now, not only just before.
+  final bool working;
+
+  /// The kind of work, which decides the mark and how the work shows.
+  final AgentTask? task;
+
+  /// How far it is, from 0 to 1, where that is known: a track being listened
+  /// to.
+  final double? progress;
+
+  /// Whether this waits for its owner.
+  final bool waiting;
   final Widget child;
   const AgentTouched({
     super.key,
     required this.active,
     this.label,
     this.icon,
+    this.working = false,
+    this.task,
+    this.progress,
+    this.waiting = false,
     required this.child,
   });
+
+  /// The bar down the left edge.
+  static const _bar = 3.0;
 
   @override
   Widget build(BuildContext context) {
     const clear = Color(0x00000000);
-    final glyph = ExcludeSemantics(child: AgentMark(size: 12, icon: icon));
+    final (wash, ink) = waiting
+        ? (context.accentSoft, context.accent)
+        : (context.agentSoft, context.agentMark);
+    final works = active && working && !waiting;
+    final pass = InkPass.of(task);
+    final moves = works && progress == null && inkMoves(context);
+    final mark = ExcludeSemantics(
+      child: AgentMark(size: 12, icon: icon, task: task, waiting: waiting),
+    );
     return Semantics(
       label: active ? label : null,
       child: AnimatedContainer(
-        duration: _quick(context),
+        // It comes at once and dries slowly, so the eye can still find what
+        // was touched a moment ago.
+        duration: active || MediaQuery.disableAnimationsOf(context)
+            ? _quick(context)
+            : const Duration(milliseconds: 600),
         decoration: BoxDecoration(
-          color: active ? context.agentSoft : clear,
+          color: active ? wash : clear,
           border: Border(
             left: BorderSide(
-              width: 3,
-              color: active ? context.agentMark : clear,
+              width: _bar,
+              // While the bar is written, what is there before is faint.
+              color: !active
+                  ? clear
+                  : moves && pass == InkPass.write
+                  ? ink.withValues(alpha: .28)
+                  : ink,
             ),
           ),
         ),
         child: Stack(
           fit: StackFit.passthrough,
+          // The work reaches out over the bar beside it.
+          clipBehavior: Clip.none,
           children: [
+            if (works && (moves || progress != null))
+              Positioned(
+                left: -_bar,
+                top: 0,
+                right: 0,
+                bottom: 0,
+                child: IgnorePointer(
+                  child: RepaintBoundary(
+                    child: CustomPaint(
+                      painter: InkPassPainter(
+                        pass,
+                        ink,
+                        edge: _bar,
+                        progress: progress,
+                        clock: moves ? InkClock.instance : null,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             Padding(
               padding: const EdgeInsets.only(left: 6, right: 14),
               child: child,
@@ -570,11 +789,11 @@ class AgentTouched extends StatelessWidget {
                 top: 2,
                 right: 1,
                 child: label == null
-                    ? glyph
+                    ? mark
                     : Tooltip(
                         message: label!,
                         excludeFromSemantics: true,
-                        child: glyph,
+                        child: mark,
                       ),
               ),
           ],
@@ -666,10 +885,9 @@ class AgentProposal extends StatelessWidget {
 }
 
 /// An assistant wants something from its owner before it can go on: to
-/// connect, or an answer. A banner with what it asks, what a yes means, and
-/// the buttons.
-///
-/// It is announced to a screen reader when it appears. Say in [description]
+/// connect, or an answer. A card with what it asks under the clay bubble,
+/// what a yes means, and the buttons.
+////// It is announced to a screen reader when it appears. Say in [description]
 /// what the assistant will and will not be able to do, so the yes is an
 /// informed one.
 class AgentAsk extends StatelessWidget {
@@ -701,16 +919,16 @@ class AgentAsk extends StatelessWidget {
     child: Container(
       padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
       decoration: BoxDecoration(
-        color: context.agentSoft,
-        border: Border.all(color: context.agentMark.withValues(alpha: .35)),
+        color: context.card,
+        border: Border.all(color: context.stroke),
         borderRadius: Metrics.cardRadius,
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.only(top: 2),
-            child: AgentMark(size: 16, icon: icon),
+            padding: const EdgeInsets.only(top: 1),
+            child: AgentMark(size: 20, icon: icon, waiting: true),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -737,204 +955,4 @@ class AgentAsk extends StatelessWidget {
       ),
     ),
   );
-}
-
-// ---------------------------------------------------------------------
-// The written line.
-
-/// Drawings in one round of writing, and how long each stays.
-const _drawings = 16;
-const _drawingTime = Duration(milliseconds: 125);
-
-/// One take of the line by hand: how far it strays from its path, how its
-/// weight swells, and the shape of the tip. Each is a few sine waves, as
-/// (size, turns, start).
-typedef _Take = ({
-  List<(double, double, double)> line,
-  List<(double, double, double)> weight,
-  List<(double, double, double)> tip,
-});
-
-/// Four takes. A still mark is the first; a moving one is drawn from each
-/// in turn, so the line breathes as a line redrawn by hand does.
-const List<_Take> _takes = [
-  (
-    line: [(0.6952, 1, 2.3244), (0.3926, 2, 3.8050), (0.2878, 4, 1.6295)],
-    weight: [(0.7990, 2, 2.2876), (0.4461, 3, 4.8184)],
-    tip: [(0.9824, 1, 0.5754), (0.3473, 2, 4.6241), (0.2592, 4, 1.5807)],
-  ),
-  (
-    line: [(0.9623, 1, 1.6325), (0.3985, 2, 5.4796), (0.2476, 3, 0.1695)],
-    weight: [(0.6974, 1, 1.5461), (0.4653, 3, 5.8203)],
-    tip: [(0.7295, 1, 2.4807), (0.2889, 2, 2.2976), (0.1861, 3, 0.2356)],
-  ),
-  (
-    line: [(0.8728, 1, 5.8766), (0.4041, 2, 3.9648), (0.2233, 3, 6.1731)],
-    weight: [(0.9913, 1, 5.5292), (0.3756, 3, 2.5563)],
-    tip: [(0.7898, 2, 0.8960), (0.2819, 3, 3.0318), (0.2561, 4, 4.3390)],
-  ),
-  (
-    line: [(0.9655, 1, 2.7578), (0.3355, 3, 2.3900), (0.2325, 4, 5.5058)],
-    weight: [(0.8469, 1, 2.8681), (0.4127, 3, 4.6107)],
-    tip: [(0.8088, 2, 6.0348), (0.3340, 3, 0.6921), (0.1824, 4, 5.1218)],
-  ),
-];
-
-double _waves(List<(double, double, double)> waves, double at) {
-  var sum = 0.0;
-  for (final (size, turns, start) in waves) {
-    sum += size * math.sin(turns * at + start);
-  }
-  return sum;
-}
-
-double _ease(double t) => .5 - .5 * math.cos(math.pi * t);
-
-/// One clock for every mark that moves. However many assistants' marks a
-/// page shows at work, a list of forty rows say, there is one timer, and
-/// each tick only asks the marks to be painted again: no widget is built.
-/// It runs while a moving mark is on a page and stops with the last one.
-class _MarkClock extends ChangeNotifier {
-  _MarkClock._();
-  static final instance = _MarkClock._();
-
-  // A timer, not a ticker: the mark changes eight times a second, and a
-  // page that shows it still comes to rest between two drawings.
-  Timer? _timer;
-
-  /// Which drawing of the round is showing.
-  var drawing = 0;
-
-  @override
-  void addListener(VoidCallback listener) {
-    super.addListener(listener);
-    if (_timer != null) return;
-    drawing = 0;
-    _timer = Timer.periodic(_drawingTime, (_) {
-      drawing = (drawing + 1) % _drawings;
-      notifyListeners();
-    });
-  }
-
-  @override
-  void removeListener(VoidCallback listener) {
-    super.removeListener(listener);
-    if (hasListeners) return;
-    _timer?.cancel();
-    _timer = null;
-  }
-}
-
-/// The assistant's mark: a line written by hand. At rest it is the whole
-/// line; at work it is written in, held a moment and taken up from its
-/// start, eight drawings a second.
-class _WrittenLine extends StatelessWidget {
-  final double size;
-  final Color color;
-  final bool working;
-  const _WrittenLine({
-    required this.size,
-    required this.color,
-    required this.working,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final moves =
-        working &&
-        TickerMode.valuesOf(context).enabled &&
-        !MediaQuery.disableAnimationsOf(context);
-    return SizedBox.square(
-      dimension: size,
-      child: RepaintBoundary(
-        child: CustomPaint(
-          painter: _WrittenLinePainter(
-            color,
-            clock: moves ? _MarkClock.instance : null,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Draws the line on a square of 24 units, scaled to the size it is given.
-class _WrittenLinePainter extends CustomPainter {
-  final Color color;
-
-  /// What moves the line; null at rest. The painter is painted again on
-  /// each of its ticks, with no widget built.
-  final _MarkClock? clock;
-  const _WrittenLinePainter(this.color, {required this.clock})
-    : super(repaint: clock);
-
-  /// How far through one round of writing, from 0 to 1; null at rest.
-  double? get phase => clock == null ? null : clock!.drawing / _drawings;
-
-  /// Which hand the line is drawn in now.
-  int get take => clock == null ? 0 : (clock!.drawing ~/ 2) % _takes.length;
-
-  static Offset _path(double u) => Offset(
-    3.4 + 17.2 * u,
-    12.6 + 3.9 * math.sin(2 * math.pi * 1.25 * u + .4) * (1 - .25 * u),
-  );
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final s = size.shortestSide / 24;
-    final hand = _takes[take];
-    var from = 0.0, to = 1.0;
-    if (phase case final phase?) {
-      if (phase < .55) {
-        to = _ease(phase / .55);
-      } else if (phase >= .7) {
-        from = _ease((phase - .7) / .3);
-      }
-    }
-    final steps = math.max(2, (60 * (to - from)).floor());
-    final us = [
-      for (var k = 0; k <= steps; k++) from + (to - from) * k / steps,
-    ];
-    final on = [for (final u in us) _path(u)];
-    // Each point strays a little to the side of the path, by where it is
-    // on the whole line, so a piece of the line strays as the whole does.
-    final points = <Offset>[];
-    for (var i = 0; i <= steps; i++) {
-      final along = on[math.min(steps, i + 1)] - on[math.max(0, i - 1)];
-      final length = along.distance == 0 ? 1.0 : along.distance;
-      final aside = Offset(along.dy / length, -along.dx / length);
-      points.add(
-        (on[i] + aside * (_waves(hand.line, 2 * math.pi * us[i]) * .4)) * s,
-      );
-    }
-    final pen = Paint()
-      ..color = color
-      ..strokeCap = StrokeCap.round
-      ..style = PaintingStyle.stroke
-      ..isAntiAlias = true;
-    for (var i = 0; i < steps; i++) {
-      final swell =
-          1 + .10 * _waves(hand.weight, 2 * math.pi * i / (steps + 1));
-      pen.strokeWidth = 2.3 * swell * s;
-      canvas.drawLine(points[i], points[i + 1], pen);
-    }
-    // The pen's tip: a dab that is nearly round, never quite.
-    final tip = Path();
-    for (var k = 0; k < 40; k++) {
-      final a = 2 * math.pi * k / 40;
-      final r = 2.15 * (1 + .15 * _waves(hand.tip, a)) * s;
-      final at = points.last + Offset(math.cos(a), math.sin(a)) * r;
-      k == 0 ? tip.moveTo(at.dx, at.dy) : tip.lineTo(at.dx, at.dy);
-    }
-    canvas.drawPath(
-      tip..close(),
-      Paint()
-        ..color = color
-        ..isAntiAlias = true,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_WrittenLinePainter old) =>
-      old.color != color || old.clock != clock;
 }
