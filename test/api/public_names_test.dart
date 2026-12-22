@@ -91,7 +91,9 @@ typedef Pick = void Function(int);
 
   final frozen = [
     for (final file in Directory('test/api').listSync().whereType<File>())
-      if (RegExp(r'names_\d+(\.\d+)+\.txt$').hasMatch(file.path)) file.path,
+      if (RegExp(r'names_\d+(\.\d+)+\.txt$').hasMatch(file.path))
+        // Windows lists them with its own separator.
+        file.path.replaceAll(r'\', '/'),
   ]..sort((a, b) => _compareVersions(_version(a), _version(b)));
 
   test('a list is kept for each version that published names', () {
