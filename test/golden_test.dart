@@ -346,6 +346,30 @@ Widget _assistantPage() => Builder(
                       ),
                     ),
                   ),
+                const SizedBox(height: 8),
+                // A scan, and a part of one.
+                SizedBox(
+                  height: 84,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final label in const ['Looking at this', null]) ...[
+                        SizedBox(
+                          width: 150,
+                          child: AgentTouched(
+                            active: true,
+                            working: true,
+                            task: AgentTask.looking,
+                            label: label,
+                            picture: true,
+                            child: ColoredBox(color: context.sheet),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                      ],
+                    ],
+                  ),
+                ),
               ],
             ),
           ),

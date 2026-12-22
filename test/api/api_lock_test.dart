@@ -808,7 +808,13 @@ void main() {
     const widgets = <Widget>[
       AgentMark(task: AgentTask.reading, waiting: true, held: true),
       AgentPresenceChip('label', task: AgentTask.reading),
-      AgentTag('label', task: AgentTask.reading, waiting: true, held: true),
+      AgentTag(
+        'label',
+        task: AgentTask.reading,
+        waiting: true,
+        held: true,
+        solid: true,
+      ),
       AgentWorkChip(AgentWork.working, task: AgentTask.reading),
       AgentWorkRow('title', task: AgentTask.reading),
       AgentTouched(
@@ -817,6 +823,7 @@ void main() {
         task: AgentTask.reading,
         progress: .5,
         waiting: true,
+        picture: true,
         child: _box,
       ),
     ];

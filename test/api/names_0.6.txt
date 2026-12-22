@@ -45,6 +45,7 @@ agent.dart  AgentTag.held
 agent.dart  AgentTag.icon
 agent.dart  AgentTag.label
 agent.dart  AgentTag.problem
+agent.dart  AgentTag.solid
 agent.dart  AgentTag.task
 agent.dart  AgentTag.waiting
 agent.dart  AgentTag.working
@@ -53,6 +54,7 @@ agent.dart  AgentTouched.active
 agent.dart  AgentTouched.child
 agent.dart  AgentTouched.icon
 agent.dart  AgentTouched.label
+agent.dart  AgentTouched.picture
 agent.dart  AgentTouched.progress
 agent.dart  AgentTouched.task
 agent.dart  AgentTouched.waiting

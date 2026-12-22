@@ -379,6 +379,112 @@ void main() {
     }
   });
 
+  for (final brightness in Brightness.values) {
+    testWidgets('a mark on a picture can be seen (${brightness.name})', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        app(
+          const AgentTag('Looks at this', compact: true, solid: true),
+          brightness: brightness,
+        ),
+      );
+      final disc = _boxAround(tester, find.byType(AgentMark)).color!;
+      expect(disc.a, 1);
+      final ink = pageContext(tester).agentMark;
+      expect(_contrast(ink, disc), greaterThan(3));
+    });
+  }
+
+  testWidgets('a picture is left as it is, with a light round it', (
+    tester,
+  ) async {
+    const words = 'The assistant is looking at this';
+    var pressed = 0;
+    Widget page({
+      bool active = true,
+      bool working = true,
+      bool waiting = false,
+      String? label,
+      bool still = false,
+    }) => MediaQuery(
+      data: MediaQueryData(disableAnimations: still),
+      child: app(
+        Center(
+          child: SizedBox(
+            width: 300,
+            height: 200,
+            child: AgentTouched(
+              active: active,
+              working: working,
+              task: AgentTask.looking,
+              waiting: waiting,
+              label: label,
+              picture: true,
+              child: GestureDetector(
+                onTap: () => pressed++,
+                child: const ColoredBox(
+                  key: ValueKey('scan'),
+                  color: Color(0xffffffff),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    Color line() {
+      final box = tester.widget<DecoratedBox>(
+        find.descendant(
+          of: find.byType(AnimatedOpacity),
+          matching: find.byType(DecoratedBox),
+        ),
+      );
+      return ((box.decoration as BoxDecoration).border! as Border).top.color;
+    }
+
+    await tester.pumpWidget(page(active: false));
+    final scan = find.byKey(const ValueKey('scan'));
+    final place = tester.getRect(scan);
+    expect(place.size, const Size(300, 200));
+    expect(_passes(tester), isEmpty);
+    expect(
+      tester.widget<AnimatedOpacity>(find.byType(AnimatedOpacity)).opacity,
+      0,
+    );
+
+    await tester.pumpWidget(page());
+    final c = pageContext(tester);
+    expect(tester.getRect(scan), place);
+    expect(_passes(tester).single.pass, InkPass.look);
+    expect(line(), c.agentMark);
+    // A part of a page has no mark of its own.
+    expect(find.byType(AgentTag), findsNothing);
+    // What is under it can still be pressed, up to its edge.
+    await tester.tapAt(place.topLeft + const Offset(3, 3));
+    expect(pressed, 1);
+    await tester.pumpAndSettle();
+
+    await tester.pumpWidget(page(label: words));
+    expect(tester.widget<AgentTag>(find.byType(AgentTag)).working, isTrue);
+    expect(_boxAround(tester, find.byType(AgentMark)).color!.a, 1);
+    expect(tester.getRect(scan), place);
+    final handle = tester.ensureSemantics();
+    expect(find.bySemanticsLabel(words), findsOneWidget);
+    handle.dispose();
+
+    // It was here: the line stays for as long as the app wants it to.
+    await tester.pumpWidget(page(working: false));
+    expect(_passes(tester), isEmpty);
+    expect(line(), c.agentMark);
+    await tester.pumpWidget(page(waiting: true));
+    expect(_passes(tester), isEmpty);
+    expect(line(), c.accent);
+    await tester.pumpWidget(page(still: true));
+    expect(_passes(tester), isEmpty);
+    expect(line(), c.agentMark);
+  });
+
   testWidgets('a tag says an assistant had a hand in it', (tester) async {
     await tester.pumpWidget(
       app(

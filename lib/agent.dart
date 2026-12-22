@@ -405,6 +405,10 @@ class AgentTag extends StatelessWidget {
   /// Whether what the assistant wants to do here is on hold, and goes on by
   /// itself.
   final bool held;
+
+  /// Whether nothing shows through a [compact] tag, for one that lies on a
+  /// picture: the gold of the dark theme is lost on white paper.
+  final bool solid;
   const AgentTag(
     this.label, {
     super.key,
@@ -415,6 +419,7 @@ class AgentTag extends StatelessWidget {
     this.task,
     this.waiting = false,
     this.held = false,
+    this.solid = false,
   });
 
   @override
@@ -429,6 +434,7 @@ class AgentTag extends StatelessWidget {
           : AgentWork.done,
     );
     if (compact) {
+      final fill = asks ? context.accentSoft : tones.fill;
       // The tooltip is also what a screen reader says.
       return Tooltip(
         message: label,
@@ -441,7 +447,7 @@ class AgentTag extends StatelessWidget {
           decoration: asks && icon == null
               ? null
               : BoxDecoration(
-                  color: asks ? context.accentSoft : tones.fill,
+                  color: solid ? Color.alphaBlend(fill, context.card) : fill,
                   shape: BoxShape.circle,
                 ),
           child: AgentMark(
@@ -689,6 +695,9 @@ class _AgentWorkRowState extends State<AgentWorkRow> {
 /// nothing. So let the mark go once it has read on, and keep it on what it
 /// wrote, where its owner will look for it.
 ///
+/// A [picture] is left as it is, with a line round its edge and the light
+/// within: a scan, or the part of one that is looked at.
+///
 /// It only decorates. The child keeps its size and its place whether
 /// [active] or not, so a mark coming or going moves nothing, and the focus
 /// stays where it was.
@@ -712,6 +721,15 @@ class AgentTouched extends StatelessWidget {
 
   /// Whether this waits for its owner.
   final bool waiting;
+
+  /// Whether [child] is a picture, such as a scan. Nothing is laid over it or
+  /// set beside it then: there is a line round its edge, with a light within
+  /// while the assistant is at it, and the mark lies on a disc in the corner,
+  /// to be seen on any paper.
+  ///
+  /// Without a [label] there is no mark, for a picture that can be moved and
+  /// enlarged under one that stays where it is, and for a part of a picture.
+  final bool picture;
   final Widget child;
   const AgentTouched({
     super.key,
@@ -722,14 +740,80 @@ class AgentTouched extends StatelessWidget {
     this.task,
     this.progress,
     this.waiting = false,
+    this.picture = false,
     required this.child,
   });
 
   /// The bar down the left edge.
   static const _bar = 3.0;
 
+  /// How long it takes to come or to go. It comes at once and dries slowly,
+  /// so the eye can still find what was touched a moment ago.
+  Duration _takes(BuildContext context) =>
+      active || MediaQuery.disableAnimationsOf(context)
+      ? _quick(context)
+      : const Duration(milliseconds: 600);
+
+  Widget _onPicture(BuildContext context) {
+    final ink = waiting ? context.accent : context.agentMark;
+    final works = active && working && !waiting;
+    return Semantics(
+      label: active ? label : null,
+      child: Stack(
+        fit: StackFit.passthrough,
+        children: [
+          child,
+          Positioned.fill(
+            child: IgnorePointer(
+              child: AnimatedOpacity(
+                opacity: active ? 1 : 0,
+                duration: _takes(context),
+                child: RepaintBoundary(
+                  child: DecoratedBox(
+                    position: DecorationPosition.foreground,
+                    decoration: BoxDecoration(
+                      border: Border.all(color: ink, width: 1.5),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                    child: CustomPaint(
+                      painter: works && inkMoves(context)
+                          ? InkPassPainter(
+                              InkPass.look,
+                              ink,
+                              edge: 0,
+                              clock: InkClock.instance,
+                            )
+                          : null,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          if (active && label != null)
+            Positioned(
+              top: 6,
+              right: 6,
+              child: ExcludeSemantics(
+                child: AgentTag(
+                  label!,
+                  compact: true,
+                  icon: icon,
+                  working: works,
+                  task: task,
+                  waiting: waiting,
+                  solid: true,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (picture) return _onPicture(context);
     const clear = Color(0x00000000);
     final (wash, ink) = waiting
         ? (context.accentSoft, context.accent)
@@ -744,11 +828,7 @@ class AgentTouched extends StatelessWidget {
     return Semantics(
       label: active ? label : null,
       child: AnimatedContainer(
-        // It comes at once and dries slowly, so the eye can still find what
-        // was touched a moment ago.
-        duration: active || MediaQuery.disableAnimationsOf(context)
-            ? _quick(context)
-            : const Duration(milliseconds: 600),
+        duration: _takes(context),
         decoration: BoxDecoration(
           color: !active
               ? clear

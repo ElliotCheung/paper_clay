@@ -94,6 +94,7 @@ import 'package:paper_clay/agent.dart';
 | The list of what it did | `AgentWorkRow` per line, with an `AgentWork` state and the `task` it was |
 | A state on its own | `AgentWorkChip` |
 | Something on the page is what it is working on | `AgentTouched` around it, `working: true` while it is |
+| It looks at a scan, or at a part of one | `AgentTouched(picture: true)` around the page or over that part. If the page can be enlarged, leave out the `label` and put an `AgentTag(compact: true, solid: true)` in the corner of the pane |
 | A row or a card it had a hand in | `AgentTag('Added by assistant')`, or `compact: true` in a crowded row |
 | A row or a card it asks something about | `AgentTag('Asks you', waiting: true)` |
 | What it wants to do is on hold, and goes on by itself | `held: true` on `AgentTag` or `AgentMark` |

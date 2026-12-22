@@ -44,6 +44,10 @@ been removed or renamed, and every call an app makes today still compiles.
 - `working:` and `progress:` on `AgentTouched`: it is at work here now, shown by the kind of work, and
   how far it is. Reading, which is most of what an assistant does and changes nothing, is the lightest:
   a light on a faint wash, with no bar in full ink and no drawing.
+- `picture:` on `AgentTouched`, for a scan or a part of one: nothing is laid over it or set beside it.
+  There is a line round its edge, with a light within while the assistant looks at it, and with a
+  `label` the mark on a disc in the corner. `solid:` on `AgentTag` is that disc, to be seen on any
+  paper.
 
 ### For whoever writes an app's tests
 
