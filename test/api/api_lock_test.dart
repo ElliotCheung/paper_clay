@@ -23,10 +23,14 @@ import 'package:paper_clay/agent_rules.dart' as agent_rules;
 import 'package:paper_clay/common.dart' as common;
 import 'package:paper_clay/icon_font.dart' as icon_font;
 import 'package:paper_clay/kit.dart' as kit;
+import 'package:paper_clay/lists.dart';
+import 'package:paper_clay/lists.dart' as lists;
 import 'package:paper_clay/paper_clay.dart';
 import 'package:paper_clay/surfaces.dart';
 import 'package:paper_clay/surfaces.dart' as surfaces;
 import 'package:paper_clay/theme.dart' as theme;
+import 'package:paper_clay/tokens.dart';
+import 'package:paper_clay/tokens.dart' as tokens;
 import 'package:paper_clay/window_frame.dart' as window_frame;
 
 import '../support/app.dart';
@@ -660,5 +664,77 @@ void main() {
     expect(rest, isEmpty);
     // It is imported by name, and can be imported with a prefix.
     expect(agent_rules.AgentQueue<int>().isEmpty, isTrue);
+  });
+
+  // ---- 0.5.0: tokens.dart and lists.dart by name, and four arguments ------
+
+  testWidgets('the tokens library is asked for the way 0.5.0 did', (
+    tester,
+  ) async {
+    await tester.pumpWidget(app(_box));
+    final context = pageContext(tester);
+    const colors = <Color>[
+      noColor,
+      scrim,
+      scrimDeep,
+      sheetShadow,
+      liftShadow,
+      sheetInk,
+      sheetInk2,
+    ];
+    final styles = <TextStyle>[
+      context.micro,
+      context.fine,
+      context.small,
+      context.prominent,
+      context.reading,
+    ];
+    expect(colors, hasLength(7));
+    expect(styles.map((s) => s.fontSize), [10, 11, 13, 16, 16]);
+    // It is imported by name, and can be imported with a prefix.
+    expect(tokens.scrim, scrim);
+  });
+
+  testWidgets('the lists library is asked for the way 0.5.0 did', (
+    tester,
+  ) async {
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    const key = ValueKey('k');
+    final short = SideList(itemCount: 1, itemBuilder: (_, _) => _box);
+    final full = SideList(
+      key: key,
+      itemCount: 2,
+      itemBuilder: (_, i) => SizedBox(key: ValueKey(i), height: 10),
+      itemExtent: 10,
+      controller: controller,
+      padding: EdgeInsets.zero,
+      findChildIndexCallback: (key) => (key as ValueKey<int>).value,
+    );
+    await tester.pumpWidget(app(Column(children: [Expanded(child: full)])));
+    expect(short.itemExtent, isNull);
+    expect(find.byType(lists.SideList), findsOneWidget);
+  });
+
+  testWidgets('the arguments 0.5.0 added are optional, and are these', (
+    tester,
+  ) async {
+    await tester.pumpWidget(app(_box));
+    final context = pageContext(tester);
+    showMessage(context, builder: (_, _) => _box, stays: true);
+    showProblem(context, 'title', stays: true);
+    await tester.pump();
+    dismissMessage(context);
+    dismissMessage();
+    await tester.pump();
+    final Future<void> palette = showCommandPalette(
+      context,
+      items: const [],
+      most: 500,
+    );
+    await tester.pumpAndSettle();
+    Navigator.of(context).pop();
+    await tester.pumpAndSettle();
+    await palette;
   });
 }

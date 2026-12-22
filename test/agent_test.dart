@@ -294,15 +294,18 @@ void main() {
       app(const Center(child: AgentMark(size: 17, working: true))),
     );
     expect(tester.getSize(find.byType(AgentMark)), const Size(17, 17));
-    var last = _lines(tester).single;
+    final moving = _lines(tester).single;
+    expect(moving.shouldRepaint(still), isTrue);
     var drawings = 0;
+    void drawn() => drawings++;
+    // The painter asks to be painted again; no widget is built for it.
+    moving.addListener(drawn);
     // Two seconds are one whole round of writing: every drawing is drawn.
     for (var i = 0; i < 16; i++) {
       await tester.pump(const Duration(milliseconds: 125));
-      final now = _lines(tester).single;
-      if (now.shouldRepaint(last)) drawings++;
-      last = now;
+      expect(_lines(tester).single, same(moving));
     }
+    moving.removeListener(drawn);
     expect(drawings, 16);
     expect(tester.takeException(), isNull);
 

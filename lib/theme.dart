@@ -94,7 +94,9 @@ class _Palette {
     sunken: Color(0xffece9e1),
     ink: Color(0xff1f1e1b),
     ink2: Color(0xff5f5d57),
-    ink3: Color(0xff7d7a72),
+    // Small text in this ink reads at 4.5:1 or better on the page, the
+    // chrome and a raised card (it was 0xff7d7a72, at 4.0:1, until 0.5.0).
+    ink3: Color(0xff6f6c64),
     inkDisabled: Color(0xffaca9a0),
     onAccent: Color(0xffffffff),
     stroke: Color(0x241f1e1b),
@@ -114,7 +116,8 @@ class _Palette {
     sunken: Color(0xff171614),
     ink: Color(0xfff3f1ea),
     ink2: Color(0xffbebbb1),
-    ink3: Color(0xff96938a),
+    // 4.7:1 on a raised card (it was 0xff96938a, at 4.48:1, until 0.5.0).
+    ink3: Color(0xff9a978e),
     inkDisabled: Color(0xff6b6963),
     onAccent: Color(0xff1c1b19),
     stroke: Color(0x1ffffaf0),

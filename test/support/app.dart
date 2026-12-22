@@ -8,6 +8,7 @@ const glyph = IconData(0xe3d4, fontFamily: iconFont);
 /// One page of an app in the package's theme.
 Widget app(Widget child, {Brightness brightness = Brightness.light}) =>
     FluentApp(
+      debugShowCheckedModeBanner: false,
       theme: buildTheme(brightness),
       home: ScaffoldPage(padding: EdgeInsets.zero, content: child),
     );

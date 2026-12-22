@@ -92,6 +92,12 @@ class _ShortcutScopeState extends State<ShortcutScope> {
   void initState() {
     super.initState();
     FocusManager.instance.addListener(_reclaim);
+    // Shown when the focus was already at rest on nothing: no change of
+    // focus follows to hear of, so look once after the first frame, when
+    // whatever asks for the focus inside has had it.
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => scheduleMicrotask(_reclaim),
+    );
   }
 
   @override
@@ -101,6 +107,10 @@ class _ShortcutScopeState extends State<ShortcutScope> {
     super.dispose();
   }
 
+  // Only when nothing has the focus: it is on this scope's own route and on
+  // no control in it. A text field that has the focus, or asks for it as it
+  // appears, keeps it; so does a dialog over the page, which is another
+  // scope, and another window, whose scope is not this one.
   void _reclaim() {
     if (!mounted || !_node.canRequestFocus) return;
     final focus = FocusManager.instance.primaryFocus;
@@ -110,7 +120,10 @@ class _ShortcutScopeState extends State<ShortcutScope> {
   @override
   Widget build(BuildContext context) => CallbackShortcuts(
     bindings: widget.bindings,
-    child: Focus(focusNode: _node, autofocus: true, child: widget.child),
+    // No `autofocus` here: it would be asked for before any field inside
+    // asks, and the field's own `autofocus` would then be passed over.
+    // `_reclaim` takes the focus once it has come to rest on nothing.
+    child: Focus(focusNode: _node, child: widget.child),
   );
 }
 
@@ -286,7 +299,9 @@ class SideRow extends StatelessWidget {
         builder: (context, states) => FocusBorder(
           focused: states.isFocused,
           child: Container(
-            height: 34,
+            // At least this tall: the row grows with the text when Windows
+            // is set to show larger text.
+            constraints: const BoxConstraints(minHeight: 34),
             padding: const EdgeInsets.symmetric(horizontal: 8),
             decoration: BoxDecoration(
               color: selected
@@ -499,24 +514,27 @@ class Segmented<T> extends StatelessWidget {
                   return FocusBorder(
                     focused: states.isFocused,
                     child: Container(
-                      height: 26,
-                      alignment: Alignment.center,
+                      constraints: const BoxConstraints(minHeight: 26),
                       padding: const EdgeInsets.symmetric(horizontal: 4),
                       decoration: BoxDecoration(
                         color: on ? context.card : null,
                         borderRadius: BorderRadius.circular(6),
                         border: on ? Border.all(color: context.stroke) : null,
                       ),
-                      child: Text(
-                        label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.caption.copyWith(
-                          fontSize: 12.5,
-                          color: on
-                              ? context.res.textFillColorPrimary
-                              : context.text2,
-                          fontWeight: on ? FontWeight.w600 : null,
+                      // As tall as its text and no shorter than the control.
+                      child: Center(
+                        heightFactor: 1,
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.caption.copyWith(
+                            fontSize: 12.5,
+                            color: on
+                                ? context.res.textFillColorPrimary
+                                : context.text2,
+                            fontWeight: on ? FontWeight.w600 : null,
+                          ),
                         ),
                       ),
                     ),
@@ -1072,16 +1090,22 @@ class PaletteItem {
 }
 
 /// Opens the search over everything. [items] is asked once, when it opens.
+///
+/// At most [most] of the items that match are listed. Only the rows in view
+/// are built, so [most] can be as large as an app's list is long: a
+/// thousand albums, every page of a book.
 Future<void> showCommandPalette(
   BuildContext context, {
   required List<PaletteItem> items,
   String placeholder = 'Search',
+  int most = 40,
 }) async {
   final run = await showDialog<VoidCallback>(
     context: context,
     barrierDismissible: true,
     barrierColor: const Color(0x33000000),
-    builder: (_) => _Palette(items: items, placeholder: placeholder),
+    builder: (_) =>
+        _Palette(items: items, placeholder: placeholder, most: most),
   );
   run?.call();
 }
@@ -1089,7 +1113,12 @@ Future<void> showCommandPalette(
 class _Palette extends StatefulWidget {
   final List<PaletteItem> items;
   final String placeholder;
-  const _Palette({required this.items, required this.placeholder});
+  final int most;
+  const _Palette({
+    required this.items,
+    required this.placeholder,
+    required this.most,
+  });
   @override
   State<_Palette> createState() => _PaletteState();
 }
@@ -1097,29 +1126,53 @@ class _Palette extends StatefulWidget {
 class _PaletteState extends State<_Palette> {
   final _query = TextEditingController();
   final _scroll = ScrollController();
-  final _rowKeys = <PaletteItem, GlobalKey>{};
   var _at = 0;
 
-  static const _most = 40;
+  static const _edge = 6.0;
 
-  List<PaletteItem> get _found {
+  /// What each item is searched by, worked out once and not on every key.
+  late final _hay = [
+    for (final item in widget.items)
+      '${item.label} ${item.keywords} ${item.detail ?? ''}'.toLowerCase(),
+  ];
+
+  /// What the query finds now. Kept, so that moving the selection does not
+  /// search again.
+  late List<PaletteItem> _found = _find();
+
+  /// The list as it is shown: a group's name (a `String`), then its rows
+  /// (each the place of its item in [_found]).
+  late List<Object> _lines = _layOut(_found);
+
+  List<PaletteItem> _find() {
     final words = _query.text
         .toLowerCase()
         .split(RegExp(r'\s+'))
         .where((w) => w.isNotEmpty)
         .toList();
     final found = <PaletteItem>[];
-    for (final item in widget.items) {
-      if (item.matches(words)) found.add(item);
-      if (found.length == _most) break;
+    for (var i = 0; i < widget.items.length; i++) {
+      if (found.length >= widget.most) break;
+      if (words.every(_hay[i].contains)) found.add(widget.items[i]);
     }
     // Groups stay together, in the order they first appear.
-    final order = <String>[];
+    final order = <String, int>{};
     for (final f in found) {
-      if (!order.contains(f.group)) order.add(f.group);
+      order.putIfAbsent(f.group, () => order.length);
     }
-    found.sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group));
-    return found;
+    final placed = [for (final (i, f) in found.indexed) (order[f.group]!, i, f)]
+      ..sort((a, b) => a.$1 != b.$1 ? a.$1 - b.$1 : a.$2 - b.$2);
+    return [for (final p in placed) p.$3];
+  }
+
+  static List<Object> _layOut(List<PaletteItem> found) {
+    final lines = <Object>[];
+    String? group;
+    for (final (i, item) in found.indexed) {
+      if (item.group != group) lines.add(group = item.group);
+      lines.add(i);
+    }
+    return lines;
   }
 
   @override
@@ -1129,31 +1182,52 @@ class _PaletteState extends State<_Palette> {
     super.dispose();
   }
 
-  void _move(int by, List<PaletteItem> found) {
-    if (found.isEmpty) return;
-    final to = (_at + by).clamp(0, found.length - 1);
+  /// How tall a line of the list is. Every height is known without laying
+  /// the line out, which is what lets the list build only the rows in view
+  /// and still scroll to any of them.
+  double _extent(int line, TextScaler scaler) {
+    if (_lines[line] is String) {
+      return (line == 0 ? 4 : 10) + scaler.scale(12) * 16 / 12 + 4;
+    }
+    final text = scaler.scale(14) * 20 / 14;
+    final keyCap = scaler.scale(11) * 16 / 12 + 4;
+    return 16 + (text > keyCap ? text : keyCap);
+  }
+
+  void _move(int by) {
+    if (_found.isEmpty) return;
+    final to = (_at + by).clamp(0, _found.length - 1);
     setState(() => _at = to);
-    // The list follows the selection once the new row is laid out.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_scroll.hasClients) return;
-      if (to == 0) {
-        // Back to the very top, so the first group's heading shows too.
-        _scroll.jumpTo(0);
+    if (!_scroll.hasClients) return;
+    if (to == 0) {
+      // Back to the very top, so the first group's heading shows too.
+      _scroll.jumpTo(0);
+      return;
+    }
+    final scaler = MediaQuery.textScalerOf(context);
+    var top = _edge;
+    for (var line = 0; line < _lines.length; line++) {
+      final extent = _extent(line, scaler);
+      if (_lines[line] == to) {
+        final position = _scroll.position;
+        final bottom = top + extent;
+        if (top < position.pixels) {
+          _scroll.jumpTo(top - _edge);
+        } else if (bottom > position.pixels + position.viewportDimension) {
+          _scroll.jumpTo(bottom + _edge - position.viewportDimension);
+        }
         return;
       }
-      final row = _rowKeys[found[to]]?.currentContext;
-      if (row == null) return;
-      Scrollable.ensureVisible(
-        row,
-        alignmentPolicy: by > 0
-            ? ScrollPositionAlignmentPolicy.keepVisibleAtEnd
-            : ScrollPositionAlignmentPolicy.keepVisibleAtStart,
-      );
-    });
+      top += extent;
+    }
   }
 
   void _queryChanged() {
-    setState(() => _at = 0);
+    setState(() {
+      _found = _find();
+      _lines = _layOut(_found);
+      _at = 0;
+    });
     if (_scroll.hasClients) _scroll.jumpTo(0);
   }
 
@@ -1162,41 +1236,13 @@ class _PaletteState extends State<_Palette> {
     final found = _found;
     final at = found.isEmpty ? 0 : _at.clamp(0, found.length - 1);
     final asked = _query.text.trim();
-    final rows = <Widget>[];
-    String? group;
-    for (final (i, item) in found.indexed) {
-      if (item.group != group) {
-        group = item.group;
-        rows.add(
-          Padding(
-            padding: EdgeInsets.fromLTRB(10, rows.isEmpty ? 4 : 10, 10, 4),
-            child: Text(
-              group,
-              style: context.caption.copyWith(color: context.text3),
-            ),
-          ),
-        );
-      }
-      rows.add(
-        _PaletteRow(
-          key: _rowKeys.putIfAbsent(item, GlobalKey.new),
-          item: item,
-          on: i == at,
-          onHover: () {
-            if (_at != i) setState(() => _at = i);
-          },
-          onRun: () => Navigator.pop(context, item.onRun),
-        ),
-      );
-    }
+    final scaler = MediaQuery.textScalerOf(context);
     return Align(
       alignment: const Alignment(0, -.6),
       child: CallbackShortcuts(
         bindings: {
-          const SingleActivator(LogicalKeyboardKey.arrowDown): () =>
-              _move(1, found),
-          const SingleActivator(LogicalKeyboardKey.arrowUp): () =>
-              _move(-1, found),
+          const SingleActivator(LogicalKeyboardKey.arrowDown): () => _move(1),
+          const SingleActivator(LogicalKeyboardKey.arrowUp): () => _move(-1),
           const SingleActivator(LogicalKeyboardKey.escape): () =>
               Navigator.pop(context),
         },
@@ -1265,16 +1311,48 @@ class _PaletteState extends State<_Palette> {
                           style: context.bodySecondary,
                         ),
                       )
-                    // At most forty short rows: all of them are built, so
-                    // the list can always scroll to the one selected.
-                    : SingleChildScrollView(
+                    // Only the rows in view are built. Each line's height
+                    // is known beforehand, so the list can still scroll to
+                    // the one selected, built or not.
+                    : ListView.builder(
                         key: const ValueKey('palette-results'),
                         controller: _scroll,
-                        padding: const EdgeInsets.all(6),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: rows,
-                        ),
+                        shrinkWrap: true,
+                        padding: const EdgeInsets.all(_edge),
+                        itemCount: _lines.length,
+                        itemExtentBuilder: (line, _) =>
+                            line < _lines.length ? _extent(line, scaler) : null,
+                        itemBuilder: (context, line) {
+                          final it = _lines[line];
+                          if (it is String) {
+                            return Padding(
+                              padding: EdgeInsets.fromLTRB(
+                                10,
+                                line == 0 ? 4 : 10,
+                                10,
+                                4,
+                              ),
+                              child: Text(
+                                it,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: context.caption.copyWith(
+                                  color: context.text3,
+                                ),
+                              ),
+                            );
+                          }
+                          final i = it as int;
+                          final item = found[i];
+                          return _PaletteRow(
+                            item: item,
+                            on: i == at,
+                            onHover: () {
+                              if (_at != i) setState(() => _at = i);
+                            },
+                            onRun: () => Navigator.pop(context, item.onRun),
+                          );
+                        },
                       ),
               ),
             ],
@@ -1290,7 +1368,6 @@ class _PaletteRow extends StatelessWidget {
   final bool on;
   final VoidCallback onHover, onRun;
   const _PaletteRow({
-    super.key,
     required this.item,
     required this.on,
     required this.onHover,
@@ -1608,7 +1685,7 @@ class _PaneTab extends StatelessWidget {
       builder: (context, states) => FocusBorder(
         focused: states.isFocused,
         child: Container(
-          height: 32,
+          constraints: const BoxConstraints(minHeight: 32),
           padding: const EdgeInsets.symmetric(horizontal: 10),
           decoration: BoxDecoration(
             color: selected
@@ -1692,20 +1769,30 @@ class SettingRow extends StatelessWidget {
 // Messages
 
 // One message at a time: a new one takes the place of the last, so quick
-// edits never pile messages on top of each other. Each app has one window,
-// so one slot serves it.
-OverlayEntry? _messageEntry;
+// edits never pile messages on top of each other. One slot for each overlay:
+// an app with a second window, or a second overlay in its one window, keeps
+// a message in each, and a message in one never takes another's away.
+final _messageEntries = <OverlayState, OverlayEntry>{};
+
+void _dismissIn(OverlayState overlay) => _messageEntries.remove(overlay)
+  ?..remove()
+  ..dispose();
 
 /// Takes away the message that is showing, if there is one: a toast, a
 /// problem, or whatever [showMessage] put up. For a page that makes its
 /// message stale (the thing it spoke of is gone), and for tests.
-void dismissMessage() {
-  final entry = _messageEntry;
-  if (entry == null) return;
-  _messageEntry = null;
-  entry
-    ..remove()
-    ..dispose();
+///
+/// With a [context], only the message of the window that context is in;
+/// without, every message there is.
+void dismissMessage([BuildContext? context]) {
+  if (context != null) {
+    final overlay = Overlay.maybeOf(context, rootOverlay: true);
+    if (overlay != null) _dismissIn(overlay);
+    return;
+  }
+  for (final overlay in _messageEntries.keys.toList()) {
+    _dismissIn(overlay);
+  }
 }
 
 /// Shows [builder]'s widget at the bottom of the window for [duration].
@@ -1713,18 +1800,20 @@ void dismissMessage() {
 ///
 /// The clock waits while the pointer rests on the message, and while a
 /// [PlainError] in it has its details open, so nothing leaves while it is
-/// being read.
+/// being read. With [stays] there is no clock: the message is there until
+/// `close` is called, [dismissMessage] is, or another message takes its place.
 void showMessage(
   BuildContext context, {
   required Widget Function(BuildContext context, VoidCallback close) builder,
   Duration duration = const Duration(seconds: 5),
+  bool stays = false,
 }) {
   final overlay = Overlay.maybeOf(context, rootOverlay: true);
   if (overlay == null) return;
-  dismissMessage();
+  _dismissIn(overlay);
   late final OverlayEntry entry;
   void close() {
-    if (_messageEntry == entry) dismissMessage();
+    if (_messageEntries[overlay] == entry) _dismissIn(overlay);
   }
 
   entry = OverlayEntry(
@@ -1734,12 +1823,12 @@ void showMessage(
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
           child: _MessageHost(
-            duration: duration,
+            duration: stays ? null : duration,
             close: close,
             // The window closed with the message up: nothing left to show.
             onGone: () {
-              if (_messageEntry != entry) return;
-              _messageEntry = null;
+              if (_messageEntries[overlay] != entry) return;
+              _messageEntries.remove(overlay);
               entry
                 ..remove()
                 ..dispose();
@@ -1750,7 +1839,7 @@ void showMessage(
       ),
     ),
   );
-  _messageEntry = entry;
+  _messageEntries[overlay] = entry;
   overlay.insert(entry);
 }
 
@@ -1769,7 +1858,8 @@ class _MessageScope extends InheritedWidget {
 /// One message on screen: it fades in, counts its time down, and waits
 /// while it is being read.
 class _MessageHost extends StatefulWidget {
-  final Duration duration;
+  /// Null for a message that stays until it is closed.
+  final Duration? duration;
   final VoidCallback close, onGone;
   final Widget Function(BuildContext context, VoidCallback close) builder;
   const _MessageHost({
@@ -1782,9 +1872,23 @@ class _MessageHost extends StatefulWidget {
   State<_MessageHost> createState() => _MessageHostState();
 }
 
-class _MessageHostState extends State<_MessageHost> {
+class _MessageHostState extends State<_MessageHost>
+    with SingleTickerProviderStateMixin {
   Timer? _timer;
   var _hovered = false, _held = false;
+
+  // The message comes in by fading and rising a little. An animation the
+  // compositor follows, not an `Opacity` built again on every frame.
+  late final _arrive = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 160),
+  );
+  late final _fade = CurvedAnimation(parent: _arrive, curve: Curves.easeOut);
+  late final _rise = Tween(
+    begin: const Offset(0, 8),
+    end: Offset.zero,
+  ).animate(_fade);
+  var _started = false;
 
   @override
   void initState() {
@@ -1793,8 +1897,22 @@ class _MessageHostState extends State<_MessageHost> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _arrive.value = 1;
+    } else {
+      _arrive.forward();
+    }
+  }
+
+  @override
   void dispose() {
     _timer?.cancel();
+    _fade.dispose();
+    _arrive.dispose();
     widget.onGone();
     super.dispose();
   }
@@ -1802,7 +1920,10 @@ class _MessageHostState extends State<_MessageHost> {
   /// Starts the time over, or stops it while the message is being read.
   void _wind() {
     _timer?.cancel();
-    _timer = _hovered || _held ? null : Timer(widget.duration, widget.close);
+    final duration = widget.duration;
+    _timer = _hovered || _held || duration == null
+        ? null
+        : Timer(duration, widget.close);
   }
 
   void _hover(bool hovered) {
@@ -1824,20 +1945,14 @@ class _MessageHostState extends State<_MessageHost> {
       child: Semantics(
         container: true,
         liveRegion: true,
-        child: TweenAnimationBuilder<double>(
-          tween: Tween(begin: 0, end: 1),
-          duration: MediaQuery.disableAnimationsOf(context)
-              ? Duration.zero
-              : const Duration(milliseconds: 160),
-          curve: Curves.easeOut,
-          builder: (context, t, child) => Opacity(
-            opacity: t,
-            child: Transform.translate(
-              offset: Offset(0, 8 * (1 - t)),
-              child: child,
-            ),
+        child: FadeTransition(
+          opacity: _fade,
+          child: AnimatedBuilder(
+            animation: _rise,
+            builder: (context, child) =>
+                Transform.translate(offset: _rise.value, child: child),
+            child: widget.builder(context, widget.close),
           ),
-          child: widget.builder(context, widget.close),
         ),
       ),
     ),
@@ -2044,15 +2159,18 @@ class _PlainErrorState extends State<PlainError> {
 /// A message that needs reading: a warning or a failure, at the bottom of
 /// the window, in plain words with the raw text folded away. It leaves by
 /// itself after a while, but not while its details are open or the pointer
-/// rests on it.
+/// rests on it. With [stays] it does not leave by itself at all: for a
+/// problem that still holds, which the person closes when they have read it.
 void showProblem(
   BuildContext context,
   String title, {
   String? help,
   String? details,
   bool critical = false,
+  bool stays = false,
 }) => showMessage(
   context,
+  stays: stays,
   duration: Duration(seconds: critical ? 12 : 8),
   builder: (context, close) => PlainError(
     title: title,

@@ -1,16 +1,81 @@
 # Changelog
 
-## Unreleased
+## 0.5.0 — 2026-12-22
 
-No public name or argument is added, removed or renamed.
+What a review of the four apps found in the package: text that grows with the system's text size,
+a quietest ink that can be read, long lists that build only what is in view, messages and shortcuts
+that are safe with more than one window, and names for the colours and sizes the apps had written
+out as numbers. Nothing 0.2.0 to 0.4.1 published has been removed or renamed, and every call an app
+makes today does what it did.
+
+### Changed look
+
+- **The quietest ink is darker.** `context.text3` (captions, key caps, group names, a note under a
+  title) is `#6f6c64` in the light theme, where it was `#7d7a72`, and `#9a978e` in the dark one,
+  where it was `#96938a`. Text of 11 and 12 px in it now reads at 4.5:1 or better on every surface
+  it is set on:
+
+  | `text3` on | light, before | light, now | dark, before | dark, now |
+  | --- | --- | --- | --- | --- |
+  | the page | 4.04 | 4.94 | 5.05 | 5.31 |
+  | the chrome (sidebar) | 3.83 | 4.68 | 5.60 | 5.89 |
+  | a card | 4.22 | 5.16 | 4.48 | 4.72 |
+
+  It is still a clear step lighter than `text2` (6.20 on the light page). The same ink draws the
+  edge of an empty checkbox and of a selected `ChoiceCard`, which are a shade darker with it.
+- **Rows grow with the text.** `SideRow`, `Segmented`, the tabs of a narrow settings dialog and
+  `AgentPresenceChip` had a fixed height, and cut their own words off when Windows was set to show
+  larger text. They are now at least as tall as they were (34, 26, 32 and 34) and taller when the
+  text is. At the usual text size nothing moves.
+- **Marks at work move together.** Every `AgentMark` that is `working` is now drawn from one clock,
+  so they are all at the same point of the line. Each had its own before.
+
+### Added
+
+- `tokens.dart`, imported by name (`import 'package:paper_clay/tokens.dart';`), for what the apps
+  wrote as numbers:
+  - `noColor`; the veils `scrim` and `scrimDeep`; the shadows `sheetShadow` (under a scan or a
+    print) and `liftShadow` (under something lifted); `sheetInk` and `sheetInk2`, the inks on
+    `context.sheet`, which stays paper in the dark theme.
+  - `TextTokens` on `BuildContext`: `context.micro` (10), `context.fine` (11), `context.small`
+    (13), `context.prominent` (16, a large button) and `context.reading` (16, running text).
+- `lists.dart`, imported by name: `SideList`, the rows of a long sidebar built as they scroll into
+  view. It goes in `AppSidebar(body:)`.
+- `most:` on `showCommandPalette`, 40 unless given: how many matches are listed. The list builds
+  only the rows in view, so it can be as large as an app's list is long.
+- `stays:` on `showMessage` and `showProblem`, false unless given: the message does not leave by
+  itself. For a problem that still holds.
+- `dismissMessage` takes an optional `BuildContext`: with it, only that window's message goes.
+- The README's "Text size, contrast and long lists".
 
 ### Changed
+
+- The search (`showCommandPalette`) builds the rows in view, where it built every match, and works
+  out what each item is searched by once, where it did so on every key. The order of the matches
+  is as before.
+- A message belongs to the overlay it was shown in. With two windows, or two overlays in one, a
+  message in one no longer takes the other's away.
+- A message fades in with a `FadeTransition`, where an `Opacity` was built again on every frame.
+- `ShortcutScope` no longer asks for the focus as it appears. It takes it once it has come to rest
+  on nothing, as it already did when a control gave the focus up. A text field inside that asks
+  for the focus as it appears (`autofocus`) is not passed over.
+- The moving `AgentMark` is painted again by its clock, with no widget built, and a page of them
+  runs one timer, where each ran its own and built itself eight times a second.
 
 - `buildTheme` answers the same theme each time it is asked for a brightness, where it built a new
   one. An app builds its `FluentApp` again when a setting changes, and fluent_ui took each new
   theme as a change of theme: it faded to it for a fifth of a second and built every widget that
   reads the theme again on each frame of the fade (13 times, measured). Now a setting that is not
   the theme restyles nothing.
+
+### For whoever writes an app's tests
+
+- Rows of the search that are out of view are not in the tree: scroll or use the arrow keys to one
+  before looking for its text.
+- A test that compared two builds of the moving mark's painter finds the same painter: listen to
+  it (`painter.addListener`) to count its drawings.
+- `test/golden_test.dart` holds pictures of the main pieces in both themes; see the note at its top
+  for what they hold and how to make them again.
 
 ## 0.4.1 — 2026-12-18
 

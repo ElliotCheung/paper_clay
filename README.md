@@ -21,6 +21,8 @@ here before it builds a widget of its own: see [paper_clay first](#paper_clay-fi
 | `paper_clay.dart` | Exports all of the above. |
 | `agent.dart` | Since 0.3.0, and imported by name. One look for what an assistant does in an app: `AgentMark` (a line written by hand, which moves while the assistant works) and `agentGlyph`, `AgentPresenceChip` and `AgentPresenceDot`, `AgentTag`, `AgentWork` with `AgentWorkChip` and `AgentWorkRow`, `AgentTouched`, `AgentProposal`, `AgentAsk`. See [Assistant work](#assistant-work). |
 | `agent_rules.dart` | Since 0.4.1, and imported by name. Three small rules that let an assistant keep working while its owner moves about the app: `AgentHandles` (a name that stays), `AgentRevisions` (a count for each thing) and `AgentQueue` (a place to wait). Plain Dart; it draws nothing. See [Assistant work](#assistant-work). |
+| `tokens.dart` | Since 0.5.0, and imported by name. The colours and text sizes the apps had written out as numbers: `noColor`, the veils `scrim` and `scrimDeep`, the shadows `sheetShadow` and `liftShadow`, `sheetInk` and `sheetInk2` for what is written on `context.sheet`, and `context.micro`, `context.fine`, `context.small`, `context.prominent` and `context.reading`. See [Text size, contrast and long lists](#text-size-contrast-and-long-lists). |
+| `lists.dart` | Since 0.5.0, and imported by name. `SideList`: the rows of a long sidebar, built as they scroll into view. |
 | `surfaces.dart` | Since 0.4.0, and imported by name. The quiet surfaces the apps had each drawn for themselves: `StatusChip`, `SectionTitle`, `Notice`, `Meter`, `ChoiceCard`, `PaperDialog` with `dialogScrim`, `fieldBox` and `fieldEdge` for a hairline text field, and `StartupProblem`. See [Shared surfaces](#shared-surfaces) and [Voice](#voice). |
 
 ## Using it in an app
@@ -167,8 +169,40 @@ What they share:
 
 The library only draws. What the words say is the app's, and the next section is about that.
 
-## Voice
+## Text size, contrast and long lists
 
+Three things every piece here holds to, and every piece an app builds should too.
+
+**Text grows.** Windows has a setting for larger text, and Flutter passes it to every `Text`. So a
+row that holds words is given a least height, never a height: `constraints: BoxConstraints(minHeight:
+34)`, not `height: 34`. `SideRow`, `Segmented`, the settings tabs and the chips do this, and
+`test/text_scale_test.dart` lays them out at 1, 1.5 and 2 times the usual size.
+
+**Small text can be read.** Every ink reads at 4.5:1 or better on the page, the chrome and a card,
+in both themes (`test/contrast_test.dart`). The quietest, `context.text3`, is for a caption or a key
+cap. For the sizes between the ramp's steps there are names, so no app writes a `fontSize`:
+
+| Use | For |
+| --- | --- |
+| `context.micro` (10) | a label on a thumbnail, a page number in a strip; never a sentence |
+| `context.fine` (11) | a key cap, a count, a unit beside a number |
+| `context.small` (13) | a line of a dense list |
+| `context.prominent` (16) | the words on the one large button of a page |
+| `context.reading` (16) | running text read at length |
+
+And for the colours that are not the theme's: `noColor`, `scrim` and `scrimDeep` (a veil over the
+page, a deeper one over a picture), `sheetShadow` and `liftShadow`, `sheetInk` and `sheetInk2` (a
+sheet stays paper in the dark theme, so its ink stays dark).
+
+**Long lists build what is in view.** The search does it by itself: give `showCommandPalette` every
+item and say how many may be listed with `most:`. A sidebar of every album or book is a `SideList`
+in `AppSidebar(body:)`. An app's own long list is a `ListView.builder`, never a `Column` in a
+`SingleChildScrollView`.
+
+Messages (`showMessage`, `showToast`, `showProblem`) belong to the window they were shown in, one at
+a time in each. A problem that still holds can be made to stay until it is closed (`stays: true`).
+
+## Voice
 The look is half of what makes these apps feel the way they do. The other half is how they speak.
 They are tools someone made for themselves, and they should sound like it: a person who knows the
 work, says what is going on, and leaves the decision where it belongs. These rules hold in every
@@ -253,7 +287,8 @@ package is young, not that its API is loose: it promises more than
 
 **What is frozen from 0.2.0 on.** Every public name in the five libraries, and the way each one is
 called. A library added later is frozen the same way from the version that adds it: `agent.dart`
-from 0.3.0, `surfaces.dart` from 0.4.0, `agent_rules.dart` from 0.4.1.
+from 0.3.0, `surfaces.dart` from 0.4.0, `agent_rules.dart` from 0.4.1, `tokens.dart` and
+`lists.dart` from 0.5.0.
 
 - No widget, function, constant, token or enum value is removed or renamed.
 - No argument is removed, renamed, made required, or given a narrower type.
@@ -290,7 +325,8 @@ memory:
 - `api_lock_test.dart` calls every widget and function the way 0.2.0 allowed, once with the fewest
   arguments and once with all of them. It has to keep compiling, unchanged.
 - `public_names_test.dart` compares the package with lists of names. `names_0.2.txt` is what 0.2.0
-  published, `names_0.3.txt` what 0.3.0 did, `names_0.4.txt` what 0.4.0 did and `names_0.4.1.txt` what 0.4.1 did. They are never edited: a missing name fails.
+  published, `names_0.3.txt` what 0.3.0 did, `names_0.4.txt` what 0.4.0 did, `names_0.4.1.txt` what 0.4.1 did and `names_0.5.txt` what 0.5.0 did. They are never edited: a
+  missing name fails.
   `names.txt` is what is published today: a new name fails until the list is regenerated, so nothing
   is added by accident.
 
@@ -318,6 +354,11 @@ names also keeps a copy of that list as `test/api/names_<version>.txt`:
 ```powershell
 $env:PAPER_CLAY_NAMES = 'write'; flutter test test/api; Remove-Item Env:PAPER_CLAY_NAMES
 ```
+
+`test/golden_test.dart` compares pictures of the main pieces, in both themes, with the ones in
+`test/goldens/`. Text in them is set in the test font, so they hold colour, spacing and shape but
+not letters; the note at the top of the file says why, and how to make them again after a change of
+look that is meant.
 
 `tool/scale_icon_font.py` rebuilds `fonts/Phosphor.ttf` from a fresh Phosphor release (needs
 fontTools; development only).

@@ -236,7 +236,7 @@ class AgentPresenceChip extends StatelessWidget {
           focused: states.isFocused,
           child: AnimatedContainer(
             duration: _quick(context),
-            height: 34,
+            constraints: const BoxConstraints(minHeight: 34),
             padding: const EdgeInsets.symmetric(horizontal: 12),
             decoration: BoxDecoration(
               color: states.isHovered && onPressed != null
@@ -790,10 +790,45 @@ double _waves(List<(double, double, double)> waves, double at) {
 
 double _ease(double t) => .5 - .5 * math.cos(math.pi * t);
 
+/// One clock for every mark that moves. However many assistants' marks a
+/// page shows at work, a list of forty rows say, there is one timer, and
+/// each tick only asks the marks to be painted again: no widget is built.
+/// It runs while a moving mark is on a page and stops with the last one.
+class _MarkClock extends ChangeNotifier {
+  _MarkClock._();
+  static final instance = _MarkClock._();
+
+  // A timer, not a ticker: the mark changes eight times a second, and a
+  // page that shows it still comes to rest between two drawings.
+  Timer? _timer;
+
+  /// Which drawing of the round is showing.
+  var drawing = 0;
+
+  @override
+  void addListener(VoidCallback listener) {
+    super.addListener(listener);
+    if (_timer != null) return;
+    drawing = 0;
+    _timer = Timer.periodic(_drawingTime, (_) {
+      drawing = (drawing + 1) % _drawings;
+      notifyListeners();
+    });
+  }
+
+  @override
+  void removeListener(VoidCallback listener) {
+    super.removeListener(listener);
+    if (hasListeners) return;
+    _timer?.cancel();
+    _timer = null;
+  }
+}
+
 /// The assistant's mark: a line written by hand. At rest it is the whole
 /// line; at work it is written in, held a moment and taken up from its
 /// start, eight drawings a second.
-class _WrittenLine extends StatefulWidget {
+class _WrittenLine extends StatelessWidget {
   final double size;
   final Color color;
   final bool working;
@@ -802,62 +837,20 @@ class _WrittenLine extends StatefulWidget {
     required this.color,
     required this.working,
   });
-  @override
-  State<_WrittenLine> createState() => _WrittenLineState();
-}
-
-class _WrittenLineState extends State<_WrittenLine> {
-  // A timer, not a ticker: the mark changes eight times a second, and a
-  // page that shows it still comes to rest between two drawings.
-  Timer? _timer;
-  var _drawing = 0;
-
-  void _sync() {
-    final moves =
-        widget.working &&
-        TickerMode.valuesOf(context).enabled &&
-        !MediaQuery.disableAnimationsOf(context);
-    if (moves == (_timer != null)) return;
-    if (moves) {
-      _timer = Timer.periodic(_drawingTime, (_) {
-        setState(() => _drawing = (_drawing + 1) % _drawings);
-      });
-    } else {
-      _timer?.cancel();
-      _timer = null;
-      _drawing = 0;
-    }
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _sync();
-  }
-
-  @override
-  void didUpdateWidget(_WrittenLine old) {
-    super.didUpdateWidget(old);
-    _sync();
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
-    final moving = _timer != null;
+    final moves =
+        working &&
+        TickerMode.valuesOf(context).enabled &&
+        !MediaQuery.disableAnimationsOf(context);
     return SizedBox.square(
-      dimension: widget.size,
+      dimension: size,
       child: RepaintBoundary(
         child: CustomPaint(
           painter: _WrittenLinePainter(
-            widget.color,
-            phase: moving ? _drawing / _drawings : null,
-            take: moving ? (_drawing ~/ 2) % _takes.length : 0,
+            color,
+            clock: moves ? _MarkClock.instance : null,
           ),
         ),
       ),
@@ -869,10 +862,17 @@ class _WrittenLineState extends State<_WrittenLine> {
 class _WrittenLinePainter extends CustomPainter {
   final Color color;
 
+  /// What moves the line; null at rest. The painter is painted again on
+  /// each of its ticks, with no widget built.
+  final _MarkClock? clock;
+  const _WrittenLinePainter(this.color, {required this.clock})
+    : super(repaint: clock);
+
   /// How far through one round of writing, from 0 to 1; null at rest.
-  final double? phase;
-  final int take;
-  const _WrittenLinePainter(this.color, {required this.phase, this.take = 0});
+  double? get phase => clock == null ? null : clock!.drawing / _drawings;
+
+  /// Which hand the line is drawn in now.
+  int get take => clock == null ? 0 : (clock!.drawing ~/ 2) % _takes.length;
 
   static Offset _path(double u) => Offset(
     3.4 + 17.2 * u,
@@ -936,5 +936,5 @@ class _WrittenLinePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_WrittenLinePainter old) =>
-      old.color != color || old.phase != phase || old.take != take;
+      old.color != color || old.clock != clock;
 }
