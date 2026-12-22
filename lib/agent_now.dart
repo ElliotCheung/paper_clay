@@ -15,7 +15,8 @@
 /// What moves goes on by itself. What stands still in clay is its owner's.
 /// They are never told in one line, where the second would be cut off by the
 /// first.
-////// The widgets only draw. The app says what is going on and what waits, in
+///
+/// The widgets only draw. The app says what is going on and what waits, in
 /// its own words. See "Voice" in the README for how they should read.
 ///
 /// Import it by name. `paper_clay.dart` does not export it:
@@ -47,7 +48,8 @@ Duration _swap(BuildContext context) => MediaQuery.disableAnimationsOf(context)
 /// Something an assistant waits for its owner to do.
 @immutable
 class AgentNeed {
-  /// What it is, by name: "Asks about Blue Train", "Approve 14 values".
+  /// What it is, by name, as a thing and not as an order, since a press only
+  /// goes there: "Asks about Blue Train", "Drafts to approve".
   final String title;
 
   /// One more line: "2 questions about your print".
@@ -82,7 +84,7 @@ class AgentNeed {
 ///   task: AgentTask.reading,
 ///   needs: [
 ///     AgentNeed('Asks about Blue Train', blocking: true, onPressed: open),
-///     AgentNeed('Approve drafts', count: 3, onPressed: openInbox),
+///     AgentNeed('Drafts to approve', count: 3, onPressed: openInbox),
 ///   ],
 ///   onPressed: showActivity,
 /// )

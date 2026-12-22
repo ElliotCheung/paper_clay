@@ -11,7 +11,8 @@
 /// * **Clay is its owner's turn.** What waits for them is on plain paper
 ///   with a hairline round it, under a clay bubble with a question in it: the
 ///   app's one accent, as on the button that answers. It stands still, so it
-///   is never mistaken for work that goes on by itself./// * **Gold is not approval.** An app's green says that its owner accepted
+///   is never mistaken for work that goes on by itself.
+/// * **Gold is not approval.** An app's green says that its owner accepted
 ///   something. Finished assistant work stays gold until they do.
 /// * **Plain words for where it stands.** [AgentWork] has six states, each
 ///   with words of its own, and none is told by colour alone.
@@ -682,7 +683,8 @@ class _AgentWorkRowState extends State<AgentWorkRow> {
 /// is written by hand while it writes. With [progress] a line is written along
 /// the foot as far as the work is. With [waiting] the assistant asks something
 /// about this, and it is clay and still.
-////// It only decorates. The child keeps its size and its place whether
+///
+/// It only decorates. The child keeps its size and its place whether
 /// [active] or not, so a mark coming or going moves nothing, and the focus
 /// stays where it was.
 class AgentTouched extends StatelessWidget {
@@ -887,7 +889,8 @@ class AgentProposal extends StatelessWidget {
 /// An assistant wants something from its owner before it can go on: to
 /// connect, or an answer. A card with what it asks under the clay bubble,
 /// what a yes means, and the buttons.
-////// It is announced to a screen reader when it appears. Say in [description]
+///
+/// It is announced to a screen reader when it appears. Say in [description]
 /// what the assistant will and will not be able to do, so the yes is an
 /// informed one.
 class AgentAsk extends StatelessWidget {
