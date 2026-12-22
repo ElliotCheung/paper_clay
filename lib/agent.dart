@@ -730,6 +730,13 @@ class AgentTouched extends StatelessWidget {
   /// Without a [label] there is no mark, for a picture that can be moved and
   /// enlarged under one that stays where it is, and for a part of a picture.
   final bool picture;
+
+  /// The room kept free on either side of [child], [active] or not: on the
+  /// left after the bar, on the right for the mark. A [picture] has none.
+  ///
+  /// Text with margins of its own needs none: it then loses only the 3 px of
+  /// the bar, and its lines break where they would without an assistant.
+  final EdgeInsetsGeometry padding;
   final Widget child;
   const AgentTouched({
     super.key,
@@ -741,6 +748,7 @@ class AgentTouched extends StatelessWidget {
     this.progress,
     this.waiting = false,
     this.picture = false,
+    this.padding = const EdgeInsets.only(left: 6, right: 14),
     required this.child,
   });
 
@@ -873,10 +881,7 @@ class AgentTouched extends StatelessWidget {
                   ),
                 ),
               ),
-            Padding(
-              padding: const EdgeInsets.only(left: 6, right: 14),
-              child: child,
-            ),
+            Padding(padding: padding, child: child),
             // While a light goes over it, that says enough. A drawing on each
             // of the lines it reads would be one too many.
             if (active && !(reads && moves))

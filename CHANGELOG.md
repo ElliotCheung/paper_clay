@@ -48,6 +48,8 @@ been removed or renamed, and every call an app makes today still compiles.
   There is a line round its edge, with a light within while the assistant looks at it, and with a
   `label` the mark on a disc in the corner. `solid:` on `AgentTag` is that disc, to be seen on any
   paper.
+- `padding:` on `AgentTouched`: the room it keeps free beside its child, 6 px and 14 px as before.
+  None for text with margins of its own, so that its lines break where they would without it.
 
 ### For whoever writes an app's tests
 

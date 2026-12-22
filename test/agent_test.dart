@@ -245,6 +245,33 @@ void main() {
     expect(find.text('Tracks 3, 4 and 9'), findsOneWidget);
   });
 
+  testWidgets('text with margins of its own loses only the bar', (
+    tester,
+  ) async {
+    const text = SizedBox(key: ValueKey('text'), height: 40);
+    Future<double> width(Widget touched) async {
+      await tester.pumpWidget(
+        app(
+          Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(width: 300, child: touched),
+          ),
+        ),
+      );
+      return tester.getSize(find.byKey(const ValueKey('text'))).width;
+    }
+
+    expect(await width(const AgentTouched(active: false, child: text)), 277);
+    for (final active in [false, true]) {
+      expect(
+        await width(
+          AgentTouched(active: active, padding: EdgeInsets.zero, child: text),
+        ),
+        297,
+      );
+    }
+  });
+
   testWidgets('the mark on touched content moves nothing', (tester) async {
     Widget page(bool active) => app(
       Align(

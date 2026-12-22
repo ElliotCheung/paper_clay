@@ -824,6 +824,7 @@ void main() {
         progress: .5,
         waiting: true,
         picture: true,
+        padding: EdgeInsets.zero,
         child: _box,
       ),
     ];
