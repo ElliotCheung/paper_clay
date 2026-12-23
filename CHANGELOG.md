@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.6.1 — 2026-12-23
+
+Every call an app makes today still compiles. Nothing has been removed or renamed.
+
+### Changed look
+
+- **A mark that moves costs the window half as many frames**: 12.5 drawings a second, where it had
+  25. A round takes as long as it did and the drawings are the same; every second one is shown.
+- **It stands still while the window is not the one in use**, minimised or with the focus in another
+  window, and goes on when the person comes back. It moved behind other windows until now, and its
+  clock ran on in a minimised one. What it says in words is shown as before.
+
+### Added
+
+- `dialogs.dart`, imported by name (`import 'package:paper_clay/dialogs.dart';`): `PaperConfirm` and
+  `showPaperConfirm`, a question in which Enter, Space and Esc leave things as they are, and
+  `showFailedStep`, a failure that stays until it is closed. The README has the rules under
+  "Questions and failures".
+
+### For whoever writes an app's tests
+
+- The clock ticks every 80 ms, where it did every 40. It does not tick after
+  `handleAppLifecycleStateChanged` with anything but `resumed`.
+
 ## 0.6.0 — 2026-12-23
 
 What an assistant is working on and what waits for its owner are now told apart at a glance. Until

@@ -25,6 +25,7 @@ here before it builds a widget of its own: see [paper_clay first](#paper_clay-fi
 | `agent_rules.dart` | Since 0.4.1, and imported by name. Three small rules that let an assistant keep working while its owner moves about the app: `AgentHandles` (a name that stays), `AgentRevisions` (a count for each thing) and `AgentQueue` (a place to wait). Plain Dart; it draws nothing. See [Assistant work](#assistant-work). |
 | `tokens.dart` | Since 0.5.0, and imported by name. The colours and text sizes the apps had written out as numbers: `noColor`, the veils `scrim` and `scrimDeep`, the shadows `sheetShadow` and `liftShadow`, `sheetInk` and `sheetInk2` for what is written on `context.sheet`, and `context.micro`, `context.fine`, `context.small`, `context.prominent` and `context.reading`. See [Text size, contrast and long lists](#text-size-contrast-and-long-lists). |
 | `lists.dart` | Since 0.5.0, and imported by name. `SideList`: the rows of a long sidebar, built as they scroll into view. |
+| `dialogs.dart` | Since 0.6.1, and imported by name. One way to ask and one way to say that a step failed: `PaperConfirm` with `showPaperConfirm`, and `showFailedStep`. See [Questions and failures](#questions-and-failures). |
 | `surfaces.dart` | Since 0.4.0, and imported by name. The quiet surfaces the apps had each drawn for themselves: `StatusChip`, `SectionTitle`, `Notice`, `Meter`, `ChoiceCard`, `PaperDialog` with `dialogScrim`, `fieldBox` and `fieldEdge` for a hairline text field, and `StartupProblem`. See [Shared surfaces](#shared-surfaces) and [Voice](#voice). |
 
 ## Using it in an app
@@ -148,8 +149,8 @@ cannot go on without: a question it asked, a permission. It gets a card, and a s
 Work that is finished and can be looked at any time is a plain row with a count.
 
 **The drawings.** The mark of an assistant is one line written by hand, with the pen's tip at its
-end. While the assistant works, the mark is drawn for the kind of work, twenty-five times a second
-from one clock. A quiet subject is there all the time and ink moves over it, so the shape can be read
+end. While the assistant works, the mark is drawn for the kind of work, twelve or thirteen times a
+second from one clock, which stands still while the window is minimised or another one has the focus. A quiet subject is there all the time and ink moves over it, so the shape can be read
 at any moment and no drawing is ever empty. Still, it is all in full ink: that is finished work.
 
 | `AgentTask` | The drawing | On the page, in `AgentTouched` |
@@ -202,7 +203,9 @@ import 'package:paper_clay/surfaces.dart';
 | Something just happened and needs no answer | `showMessage` from `kit.dart`, which goes away again |
 | How full, how far, how hot | `Meter(0.4)` beside the number in words |
 | One of a few ways to go, each worth a line of explanation | `ChoiceCard`, one per way, with `selected` on the one in force |
-| A question that has to be answered before anything else | `PaperDialog` in `showDialog`, with `dialogScrim` as the barrier colour |
+| A question that has to be answered before anything else | `showPaperConfirm`, or a `PaperConfirm` in the app's own dialog function |
+| A dialog that is more than a question | `PaperDialog` in `showDialog`, with `dialogScrim` as the barrier colour |
+| A step that did not work | `showFailedStep` |
 | A text field on paper | `TextBox(decoration: fieldBox(context), foregroundDecoration: fieldEdge)` |
 | The app could not start | `StartupProblem` in place of the shell |
 
@@ -217,7 +220,28 @@ What they share:
 4. **No motion that was not asked for.** What moves here moves for 140 ms, and not at all when
    Windows is set to show no animations.
 
-The library only draws. What the words say is the app's, and the next section is about that.
+The library only draws. What the words say is the app's; see [Voice](#voice).
+
+### Questions and failures
+
+`dialogs.dart` holds these three rules, so that a key does the same thing in every app and a failure
+is found where the last one was.
+
+```dart
+import 'package:paper_clay/dialogs.dart';
+```
+
+1. **In a question, Enter changes nothing.** The button that leaves things as they are has the focus:
+   Enter, Space and Esc all do that. The action takes a click, or Tab and Enter. It is the same for
+   every question, red button or not. A question is asked only before what cannot be undone, it can
+   come up while the person is typing, and they should not have to work out which kind it is. In a
+   dialog an app builds itself, give that button `autofocus: true`.
+2. **In a line to fill in, Enter sends the line.** They typed it for that.
+3. **A step that failed stays until it is closed**, at the bottom of the window (`showFailedStep`). It
+   may have failed while they were elsewhere. It is not a dialog: the page can still be read and used,
+   and the next message takes its place. A slip in what was just typed is before their eyes and
+   leaves by itself (`showProblem`). What worked is a toast, or nothing. A failure that says what
+   became of files on disk, and so has to be read before going on, may still be a dialog.
 
 ## Text size, contrast and long lists
 
@@ -311,7 +335,7 @@ Folio, Platen or Ember, a person or an assistant:
 
 - The app shell (`shell.dart`) and its pages.
 - Dialogs tied to the app's session (`humanDialog`, `showConfirm`, `showTextPrompt`), built on
-  `PaperDialog`.
+  `PaperConfirm` and `PaperDialog`.
 - The app's icon names (`AppIcons`) and the app icon (`tool/draw_icon.dart`, `images/mark.png`).
 - Widgets only one app uses, and ones that have drifted (below).
 - The native window channel in `windows/runner`.
@@ -325,7 +349,7 @@ needs them:
 | Widget | Where it stands |
 | --- | --- |
 | `SelectorBar` | Imprint: a filled tab. Folio: an underline. `Segmented` in `kit.dart` already covers a short choice; one of the two looks has to win first. |
-| Text prompt, confirm | Folio's `_TextPrompt`, Platen's `_Prompt`, Imprint's `showTextPrompt`: three small dialogs that ask for one line. A `showTextPrompt` on `PaperDialog` would fit all three. |
+| Text prompt | Folio's `_TextPrompt`, Platen's `_Prompt`, Imprint's `showTextPrompt`: three small dialogs that ask for one line. A `showTextPrompt` on `PaperDialog` would fit all three. |
 | Imprint's `Fold`, `Happens`, `QuestionCard`, `FootBar`, `ReadingPage`, `LinkAction` | Only in Imprint so far. |
 | Ember's `Stat`, `Sparkline`, `TileGrid`, `PageFrame` | Only in Ember so far. |
 
@@ -338,7 +362,8 @@ package is young, not that its API is loose: it promises more than
 **What is frozen from 0.2.0 on.** Every public name in the five libraries, and the way each one is
 called. A library added later is frozen the same way from the version that adds it: `agent.dart`
 from 0.3.0, `surfaces.dart` from 0.4.0, `agent_rules.dart` from 0.4.1, `tokens.dart` and
-`lists.dart` from 0.5.0, `agent_now.dart` and `agent_task.dart` from 0.6.0.
+`lists.dart` from 0.5.0, `agent_now.dart` and `agent_task.dart` from 0.6.0,
+`dialogs.dart` from 0.6.1.
 
 - No widget, function, constant, token or enum value is removed or renamed.
 - No argument is removed, renamed, made required, or given a narrower type.
@@ -377,7 +402,7 @@ memory:
 - `api_lock_test.dart` calls every widget and function the way 0.2.0 allowed, once with the fewest
   arguments and once with all of them. It has to keep compiling, unchanged.
 - `public_names_test.dart` compares the package with lists of names. `names_0.2.txt` is what 0.2.0
-  published, `names_0.3.txt` what 0.3.0 did, and so on to `names_0.6.txt`. They are never edited: a
+  published, `names_0.3.txt` what 0.3.0 did, and so on to `names_0.6.1.txt`. They are never edited: a
   missing name fails.
   `names.txt` is what is published today: a new name fails until the list is regenerated, so nothing
   is added by accident.

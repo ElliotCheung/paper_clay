@@ -57,8 +57,14 @@ enum InkFigure {
   };
 }
 
-/// How long one drawing stays: twenty-five a second, so that ink glides.
+/// The unit the drawings are counted in. A round of [InkFigure.round] of them
+/// takes that many times this long.
 const inkTime = Duration(milliseconds: 40);
+
+/// How many of them pass from one drawing to the next. Every second one is
+/// drawn, twelve or thirteen a second: at the size of a mark the ink then
+/// moves by a pixel at a time, and a window draws half as often.
+const _inkStep = 2;
 
 /// How many drawings one take of the hand lasts. The line is redrawn by hand
 /// far more slowly than it moves: faster than this and it shivers.
@@ -74,7 +80,12 @@ bool inkMoves(BuildContext context) =>
 /// a list of forty rows say, there is one timer, and each tick only asks the
 /// drawings to be painted again: no widget is built. It runs while something
 /// moves and stops with the last one.
-class InkClock extends ChangeNotifier {
+///
+/// It also stands still while the window is not the one in use: minimised, or
+/// behind another that has the focus. Nobody looks at a pen there, and each
+/// drawing would make the whole window draw a frame. What is shown stays as it
+/// was last drawn, beside words that say what goes on.
+class InkClock extends ChangeNotifier with WidgetsBindingObserver {
   InkClock._();
   static final instance = InkClock._();
 
@@ -82,24 +93,44 @@ class InkClock extends ChangeNotifier {
   // rest between two drawings.
   Timer? _timer;
 
-  /// Drawings since the first mark began to move.
+  /// How far the round is, in [inkTime], since the first mark began to move.
   var tick = 0;
+
+  /// What a mark shows that comes while the clock stands still: well into its
+  /// round, with ink on its way.
+  static const _midway = 22;
 
   @override
   void addListener(VoidCallback listener) {
+    final first = !hasListeners;
     super.addListener(listener);
-    if (_timer != null) return;
-    tick = 0;
-    _timer = Timer.periodic(inkTime, (_) {
-      tick++;
-      notifyListeners();
-    });
+    if (!first) return;
+    final binding = WidgetsBinding.instance..addObserver(this);
+    didChangeAppLifecycleState(
+      // Null until the system has said something, as in most tests.
+      binding.lifecycleState ?? AppLifecycleState.resumed,
+    );
+    tick = _timer == null ? _midway : 0;
   }
 
   @override
   void removeListener(VoidCallback listener) {
     super.removeListener(listener);
     if (hasListeners) return;
+    WidgetsBinding.instance.removeObserver(this);
+    _stop();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return _stop();
+    _timer ??= Timer.periodic(inkTime * _inkStep, (_) {
+      tick += _inkStep;
+      notifyListeners();
+    });
+  }
+
+  void _stop() {
     _timer?.cancel();
     _timer = null;
   }

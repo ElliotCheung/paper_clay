@@ -25,6 +25,8 @@ import 'package:paper_clay/agent_rules.dart' as agent_rules;
 import 'package:paper_clay/agent_task.dart';
 import 'package:paper_clay/agent_task.dart' as agent_task;
 import 'package:paper_clay/common.dart' as common;
+import 'package:paper_clay/dialogs.dart';
+import 'package:paper_clay/dialogs.dart' as dialogs;
 import 'package:paper_clay/icon_font.dart' as icon_font;
 import 'package:paper_clay/kit.dart' as kit;
 import 'package:paper_clay/lists.dart';
@@ -829,5 +831,57 @@ void main() {
       ),
     ];
     expect(widgets, hasLength(6));
+  });
+
+  // ---- 0.6.1: dialogs.dart by name ---------------------------------------
+
+  testWidgets('questions and failures, the way they were added', (
+    tester,
+  ) async {
+    const widgets = <Widget>[
+      PaperConfirm(title: 'title', action: 'action'),
+      PaperConfirm(
+        key: ValueKey('k'),
+        title: 'title',
+        text: 'text',
+        content: _box,
+        action: 'action',
+        keep: 'keep',
+        destructive: true,
+        constraints: BoxConstraints(maxWidth: 440),
+      ),
+    ];
+    expect(widgets, everyElement(isA<dialogs.PaperConfirm>()));
+
+    await tester.pumpWidget(app(_box));
+    final context = pageContext(tester);
+    final Future<bool> short = showPaperConfirm(
+      context,
+      title: 'title',
+      action: 'action',
+    );
+    await tester.pumpAndSettle();
+    Navigator.pop(tester.element(find.byType(PaperConfirm)), true);
+    await tester.pumpAndSettle();
+    expect(await short, isTrue);
+    final Future<bool> full = showPaperConfirm(
+      context,
+      title: 'title',
+      text: 'text',
+      content: _box,
+      action: 'action',
+      keep: 'keep',
+      destructive: true,
+    );
+    await tester.pumpAndSettle();
+    Navigator.pop(tester.element(find.byType(PaperConfirm)));
+    await tester.pumpAndSettle();
+    expect(await full, isFalse);
+
+    showFailedStep(context, 'title');
+    showFailedStep(context, 'title', help: 'help', details: 'details');
+    await tester.pumpAndSettle();
+    dismissMessage(context);
+    await tester.pumpAndSettle();
   });
 }

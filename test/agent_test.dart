@@ -566,13 +566,13 @@ void main() {
     void drawn() => drawings++;
     // The painter asks to be painted again; no widget is built for it.
     moving.addListener(drawn);
-    // One whole round of writing: every drawing is drawn, 25 a second.
+    // One whole round of writing: every second drawing of it is drawn.
     for (var i = 0; i < InkFigure.line.round; i++) {
       await tester.pump(inkTime);
       expect(_lines(tester).single, same(moving));
     }
     moving.removeListener(drawn);
-    expect(drawings, InkFigure.line.round);
+    expect(drawings, InkFigure.line.round ~/ 2);
     expect(tester.takeException(), isNull);
 
     // It goes back to the still line when the work is over.

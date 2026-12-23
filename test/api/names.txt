@@ -175,6 +175,16 @@ common.dart  SideOrBelow.indent
 common.dart  iconLabel
 common.dart  pagePadding
 common.dart  proseMaxWidth
+dialogs.dart  PaperConfirm
+dialogs.dart  PaperConfirm.action
+dialogs.dart  PaperConfirm.constraints
+dialogs.dart  PaperConfirm.content
+dialogs.dart  PaperConfirm.destructive
+dialogs.dart  PaperConfirm.keep
+dialogs.dart  PaperConfirm.text
+dialogs.dart  PaperConfirm.title
+dialogs.dart  showFailedStep
+dialogs.dart  showPaperConfirm
 icon_font.dart  iconFont
 icon_font.dart  iconFontFamily
 icon_font.dart  iconFontPackage

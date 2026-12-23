@@ -24,6 +24,7 @@ const byName = [
   'agent_now.dart',
   'agent_rules.dart',
   'agent_task.dart',
+  'dialogs.dart',
   'lists.dart',
   'surfaces.dart',
   'tokens.dart',

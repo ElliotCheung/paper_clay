@@ -9,6 +9,7 @@
 //   names_0.5.txt  the same for 0.5.0, which added lists.dart and tokens.dart.
 //   names_0.6.txt  the same for 0.6.0, which added agent_now.dart and
 //                  agent_task.dart.
+//   names_0.6.1.txt  the same for 0.6.1, which added dialogs.dart.
 //   names.txt      what the package publishes today. A new name fails until
 //                  this file is regenerated, so nothing is added by accident:
 //
@@ -107,6 +108,7 @@ typedef Pick = void Function(int);
       'test/api/names_0.4.1.txt',
       'test/api/names_0.5.txt',
       'test/api/names_0.6.txt',
+      'test/api/names_0.6.1.txt',
     ]);
   });
 
