@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6.2 — 2026-12-24
+
+Every call an app makes today still compiles. Nothing has been removed or renamed.
+
+### Added
+
+- `agent_setup.dart`, imported by name (`import 'package:paper_clay/agent_setup.dart';`):
+  `showAgentSetup`, which takes a person from choosing their assistant to seeing it connected, and
+  says what to look at when it does not come. `AgentProgram` is the programs it knows (Claude Code,
+  Claude Desktop, Codex, Pi, any other) and `AgentServer` what each of them is told. The README has
+  it under "Setting an assistant up".
+
 ## 0.6.1 — 2026-12-23
 
 Every call an app makes today still compiles. Nothing has been removed or renamed.

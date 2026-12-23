@@ -23,6 +23,7 @@ const byName = [
   'agent.dart',
   'agent_now.dart',
   'agent_rules.dart',
+  'agent_setup.dart',
   'agent_task.dart',
   'dialogs.dart',
   'lists.dart',
@@ -47,6 +48,7 @@ final _method = RegExp(
   r'^  (?:static )?[\w<>?,. ()]+? (?!Function\b)(\w+)(?:<[^>]*>)?\(',
 );
 final _enumValue = RegExp(r'^  (\w+)[,;(]?');
+final _givenValue = RegExp(r'^  \w+\(.*\)[,;]$');
 
 bool _public(String name) => !name.startsWith('_');
 
@@ -125,7 +127,10 @@ List<String> namesIn(String library, String source) {
     }
     if (kind == 'enum') {
       final v = _enumValue.firstMatch(line);
-      if (v != null && !line.contains(' ', 2)) add('$owner.${v.group(1)}');
+      // A value alone, or one given something: claude('Claude Code'),.
+      if (v != null && (!line.contains(' ', 2) || _givenValue.hasMatch(line))) {
+        add('$owner.${v.group(1)}');
+      }
     }
     final field = _field.firstMatch(line);
     if (field != null) {

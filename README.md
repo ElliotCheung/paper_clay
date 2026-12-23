@@ -23,6 +23,7 @@ here before it builds a widget of its own: see [paper_clay first](#paper_clay-fi
 | `agent_now.dart` | Since 0.6.0, and imported by name. `AgentNow` for the foot of a sidebar: what the assistant is on now, and over it what waits for its owner, as a list of `AgentNeed` (`AgentNeedRow` for one by itself). See [Assistant work](#assistant-work). |
 | `agent_task.dart` | Since 0.6.0, and imported by name. `AgentTask`: the kind of work, which decides what is drawn. Plain Dart, so a bridge can name it. See [Assistant work](#assistant-work). |
 | `agent_rules.dart` | Since 0.4.1, and imported by name. Three small rules that let an assistant keep working while its owner moves about the app: `AgentHandles` (a name that stays), `AgentRevisions` (a count for each thing) and `AgentQueue` (a place to wait). Plain Dart; it draws nothing. See [Assistant work](#assistant-work). |
+| `agent_setup.dart` | Since 0.6.2, and imported by name. `showAgentSetup`: connecting an assistant, from choosing it to seeing it there. See [Setting an assistant up](#setting-an-assistant-up). |
 | `tokens.dart` | Since 0.5.0, and imported by name. The colours and text sizes the apps had written out as numbers: `noColor`, the veils `scrim` and `scrimDeep`, the shadows `sheetShadow` and `liftShadow`, `sheetInk` and `sheetInk2` for what is written on `context.sheet`, and `context.micro`, `context.fine`, `context.small`, `context.prominent` and `context.reading`. See [Text size, contrast and long lists](#text-size-contrast-and-long-lists). |
 | `lists.dart` | Since 0.5.0, and imported by name. `SideList`: the rows of a long sidebar, built as they scroll into view. |
 | `dialogs.dart` | Since 0.6.1, and imported by name. One way to ask and one way to say that a step failed: `PaperConfirm` with `showPaperConfirm`, and `showFailedStep`. See [Questions and failures](#questions-and-failures). |
@@ -185,6 +186,35 @@ import 'package:paper_clay/agent_rules.dart';
 
 What an assistant may do, what counts as a conflict and what is said about it stay in each app.
 The connection itself (the pipe, the helper, MCP) is still each app's own.
+
+### Setting an assistant up
+
+The program an assistant runs in has to be told of the app once, and each such program is told in its
+own way. `agent_setup.dart` knows the ways, and goes along to the end of it:
+
+```dart
+import 'package:paper_clay/agent_setup.dart';
+
+final key = newPairingKey();
+showAgentSetup(
+  context,
+  app: 'Folio',
+  server: AgentServer('folio', program: helper, arguments: ['--key', key]),
+  onSave: (name) => settings.rememberHost(name, key),
+  onDiscard: () => settings.forgetHost(hashOf(key)),
+  changes: bridge,
+  connected: () => bridge.connectedKeyHash == hashOf(key),
+  ask: 'Connect to Folio and tell me which book is open.',
+  note: 'It reads the open book and suggests changes. You accept or dismiss each one.',
+);
+```
+
+1. **Offer it where the work begins**, not only in Settings: a quiet line on the start page until one
+   assistant is set up, and an entry in the search. Never a banner.
+2. **Switch the link on first** if it is off. Asking to set one up is asking for that.
+3. **`ask` is harmless.** It makes the assistant connect and changes nothing.
+4. **A key is kept only when it was taken.** Someone who looks and leaves has not let anything in.
+5. The same steps are in the app's `docs/assistants.md`, for whoever reads before they start.
 
 ## Shared surfaces
 
@@ -402,7 +432,7 @@ memory:
 - `api_lock_test.dart` calls every widget and function the way 0.2.0 allowed, once with the fewest
   arguments and once with all of them. It has to keep compiling, unchanged.
 - `public_names_test.dart` compares the package with lists of names. `names_0.2.txt` is what 0.2.0
-  published, `names_0.3.txt` what 0.3.0 did, and so on to `names_0.6.1.txt`. They are never edited: a
+  published, `names_0.3.txt` what 0.3.0 did, and so on to `names_0.6.2.txt`. They are never edited: a
   missing name fails.
   `names.txt` is what is published today: a new name fails until the list is regenerated, so nothing
   is added by accident.

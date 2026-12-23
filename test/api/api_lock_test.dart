@@ -22,6 +22,8 @@ import 'package:paper_clay/agent_now.dart';
 import 'package:paper_clay/agent_now.dart' as agent_now;
 import 'package:paper_clay/agent_rules.dart';
 import 'package:paper_clay/agent_rules.dart' as agent_rules;
+import 'package:paper_clay/agent_setup.dart';
+import 'package:paper_clay/agent_setup.dart' as agent_setup;
 import 'package:paper_clay/agent_task.dart';
 import 'package:paper_clay/agent_task.dart' as agent_task;
 import 'package:paper_clay/common.dart' as common;
@@ -882,6 +884,70 @@ void main() {
     showFailedStep(context, 'title', help: 'help', details: 'details');
     await tester.pumpAndSettle();
     dismissMessage(context);
+    await tester.pumpAndSettle();
+  });
+
+  // ---- 0.6.2: agent_setup.dart by name ----------------------------------
+
+  test('what a host is told, the way it was added', () {
+    const short = AgentServer('name', program: 'program');
+    const full = AgentServer('name', program: 'program', arguments: ['a']);
+    expect([short, full], everyElement(isA<agent_setup.AgentServer>()));
+    final String setup = full.setupFor(AgentProgram.claudeCode);
+    final String? removal = full.removalFor(AgentProgram.other);
+    expect(setup, isNotEmpty);
+    expect(removal, isNull);
+    // It may grow; these stay.
+    expect(
+      AgentProgram.values,
+      containsAll([
+        AgentProgram.claudeCode,
+        AgentProgram.claudeDesktop,
+        AgentProgram.codex,
+        AgentProgram.pi,
+        AgentProgram.other,
+      ]),
+    );
+    final (String label, String title) = (
+      AgentProgram.other.label,
+      AgentProgram.other.title,
+    );
+    expect([label, title], everyElement(isNotEmpty));
+  });
+
+  testWidgets('setting an assistant up, the way it was added', (tester) async {
+    await tester.pumpWidget(app(_box));
+    final context = pageContext(tester);
+    final changes = ValueNotifier(0);
+    final Future<void> short = showAgentSetup(
+      context,
+      app: 'app',
+      server: const AgentServer('name', program: 'program'),
+      onSave: (String name) {},
+      onDiscard: () {},
+      changes: changes,
+      connected: () => false,
+      ask: 'ask',
+    );
+    await tester.pumpAndSettle();
+    Navigator.pop(tester.element(find.text('ask')));
+    await tester.pumpAndSettle();
+    await short;
+    showAgentSetup(
+      context,
+      app: 'app',
+      server: const AgentServer('name', program: 'program'),
+      onSave: (String name) {},
+      onDiscard: () {},
+      changes: changes,
+      connected: () => true,
+      ask: 'ask',
+      note: 'note',
+      where: 'where',
+      initial: AgentProgram.pi,
+    );
+    await tester.pumpAndSettle();
+    Navigator.pop(tester.element(find.text('note')));
     await tester.pumpAndSettle();
   });
 }
