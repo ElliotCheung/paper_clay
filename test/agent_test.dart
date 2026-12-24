@@ -649,6 +649,39 @@ void main() {
     expect(find.byType(AgentMark), findsOneWidget);
   });
 
+  testWidgets('running text keeps its corner free, and still has the line', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      app(
+        const Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox(
+            width: 300,
+            child: AgentTouched(
+              active: true,
+              label: 'The assistant suggests a change here',
+              corners: Metrics.cardRadius,
+              cornerMark: false,
+              child: Text('A first line that runs to the end of its measure'),
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.byType(AgentMark), findsNothing);
+    expect(
+      tester
+          .widgetList<CustomPaint>(find.byType(CustomPaint))
+          .where((paint) => paint.painter is InkEdgePainter),
+      hasLength(1),
+    );
+    // A screen reader is still told.
+    final handle = tester.ensureSemantics();
+    expect(find.bySemanticsLabel(RegExp('suggests a change')), findsOneWidget);
+    handle.dispose();
+  });
+
   test(
     'the line on a card keeps to its edge, and its foot says how far',
     () async {

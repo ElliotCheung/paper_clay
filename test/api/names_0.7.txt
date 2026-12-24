@@ -52,6 +52,7 @@ agent.dart  AgentTag.working
 agent.dart  AgentTouched
 agent.dart  AgentTouched.active
 agent.dart  AgentTouched.child
+agent.dart  AgentTouched.cornerMark
 agent.dart  AgentTouched.corners
 agent.dart  AgentTouched.icon
 agent.dart  AgentTouched.label

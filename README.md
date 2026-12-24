@@ -96,7 +96,7 @@ import 'package:paper_clay/agent.dart';
 | The list of what it did | `AgentWorkRow` per line, with an `AgentWork` state and the `task` it was |
 | A state on its own | `AgentWorkChip` |
 | Something on the page is what it is working on | `AgentTouched` around it, `working: true` while it is |
-| What it is working on is a card, with a surface, a hairline and round corners of its own | `AgentTouched(corners: Metrics.cardRadius)` around the card itself. The card's own edge is gone over in gold; there is no wash and no bar |
+| What it is working on is a card, with a surface, a hairline and round corners of its own | `AgentTouched(corners: Metrics.cardRadius)` around the card itself. The card's own edge is gone over in gold; there is no wash and no bar. Round a paragraph of running text, add `cornerMark: false` |
 | It looks at a scan, or at a part of one | `AgentTouched(picture: true)` around the page or over that part. If the page can be enlarged, leave out the `label` and put an `AgentTag(compact: true, solid: true)` in the corner of the pane |
 | A row or a card it had a hand in | `AgentTag('Added by assistant')`, or `compact: true` in a crowded row |
 | A row or a card it asks something about | `AgentTag('Asks you', waiting: true)` |

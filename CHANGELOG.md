@@ -24,17 +24,23 @@ changes nothing looks as it did.
   | With `progress` | faint, and its foot in full ink as far as the work is | moves |
   | It asks about this (`waiting`) | whole, in clay | the bubble |
 
+  `cornerMark: false` leaves the mark out, for a paragraph of running text whose first line may end
+  in that corner: the edge still says where the assistant is.
+
   No wash, no bar, and nothing outside the card's own bounds. The card keeps its whole width, so
   `padding` is not used. The line comes at once and dries slowly, as the mark on a row does, and
   where the system asks for no motion it is whole and still.
 
 ### For the apps
 
+- **Folio** shows the mark on the text of a paragraph, inside the round frame the paragraph has
+  (`AssistantOnText` in `_Selectable`). To take the new look it puts the mark round that frame, with
+  `corners: Metrics.cardRadius` and `cornerMark: false`.
 - **Imprint** shows the mark round a question to settle (`FactRow` as a card, inside
   `AgentHighlightRegion`). To take the new look it passes `corners: Metrics.cardRadius` there, and
   moves the 10 px under the card out of the marked part, so that the line goes round the card and
   not round the room under it. Its rows, its fields and its scans stay as they are.
-- The other apps need nothing unless they mark a card of their own.
+- Palimpsest, Platen and Ember do not use `AgentTouched`, and need nothing.
 
 ## 0.6.2 — 2026-12-24
 

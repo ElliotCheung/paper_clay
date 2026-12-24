@@ -758,6 +758,13 @@ class AgentTouched extends StatelessWidget {
   ///
   /// It has no [padding]: the card keeps the whole width.
   final BorderRadius? corners;
+
+  /// Whether the mark lies in the top right corner of a card ([corners]).
+  ///
+  /// Leave it out where that corner is not free, as over a paragraph of
+  /// running text, whose first line may end there. The edge still says where
+  /// the assistant is, and the app says elsewhere what the work is.
+  final bool cornerMark;
   final Widget child;
   const AgentTouched({
     super.key,
@@ -771,6 +778,7 @@ class AgentTouched extends StatelessWidget {
     this.picture = false,
     this.padding = const EdgeInsets.only(left: 6, right: 14),
     this.corners,
+    this.cornerMark = true,
     required this.child,
   });
 
@@ -886,7 +894,7 @@ class AgentTouched extends StatelessWidget {
             ),
           ),
           // As on a row: while a light goes over it, that says enough.
-          if (active && !reads)
+          if (active && cornerMark && !reads)
             Positioned(
               top: 9,
               right: 11,

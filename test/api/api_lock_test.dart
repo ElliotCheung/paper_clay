@@ -953,7 +953,7 @@ void main() {
 
   // ---- 0.7.0: a card the assistant is at ----------------------------------
 
-  test('the argument 0.7.0 added is optional, and is this', () {
+  test('the arguments 0.7.0 added are optional, and are these', () {
     const widgets = <Widget>[
       AgentTouched(active: true, corners: Metrics.cardRadius, child: _box),
       AgentTouched(
@@ -963,11 +963,14 @@ void main() {
         progress: .5,
         label: 'label',
         corners: BorderRadius.all(Radius.circular(12)),
+        cornerMark: false,
         child: _box,
       ),
     ];
     expect(widgets, hasLength(2));
     const BorderRadius? none = null;
-    expect(const AgentTouched(active: true, child: _box).corners, none);
+    const plain = AgentTouched(active: true, child: _box);
+    expect(plain.corners, none);
+    expect(plain.cornerMark, isTrue);
   });
 }
