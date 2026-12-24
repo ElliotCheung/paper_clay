@@ -44,6 +44,13 @@ const sheetInk = Color(0xff1f1e1b);
 /// The quieter ink on a sheet: a note under a scan, a page number.
 const sheetInk2 = Color(0xff5f5d57);
 
+/// A sheet read by night, and the ink on it: for an app that turns a page of
+/// its own dark in the dark theme, where its owner asks for that. It lies a
+/// little above the desk, so its edge still shows. `context.sheet` is the
+/// sheet that stays paper.
+const nightSheet = Color(0xff262522);
+const nightInk = Color(0xffe0dcd2);
+
 /// The text sizes between the steps of the ramp in `theme.dart`. Each keeps
 /// the line height its size needs, and each grows with the system's text
 /// size as every `Text` does.

@@ -26,6 +26,7 @@ import 'package:paper_clay/agent_setup.dart';
 import 'package:paper_clay/agent_setup.dart' as agent_setup;
 import 'package:paper_clay/agent_task.dart';
 import 'package:paper_clay/agent_task.dart' as agent_task;
+import 'package:paper_clay/agent_work.dart' as agent_work;
 import 'package:paper_clay/common.dart' as common;
 import 'package:paper_clay/dialogs.dart';
 import 'package:paper_clay/dialogs.dart' as dialogs;
@@ -972,5 +973,48 @@ void main() {
     const plain = AgentTouched(active: true, child: _box);
     expect(plain.corners, none);
     expect(plain.cornerMark, isTrue);
+  });
+
+  // ---- 0.8.0: agent_work.dart by name, and the sheet by night -------------
+
+  test('what 0.8.0 added is called like this', () {
+    void on(int row) {}
+    final widgets = <Widget>[
+      const agent_work.AgentReview(title: 'title'),
+      agent_work.AgentReview(
+        title: 'title',
+        at: 1,
+        of: 2,
+        where: 'where',
+        reason: 'reason',
+        actions: const [_box],
+        onBack: _nothing,
+        onNext: _nothing,
+        onClose: _nothing,
+        child: _box,
+      ),
+      const agent_work.AgentFinding(title: 'title'),
+      agent_work.AgentFinding(
+        title: 'title',
+        detail: 'detail',
+        caution: 'caution',
+        actions: const [_box],
+        onOpen: _nothing,
+        child: _box,
+      ),
+      const agent_work.FindingTable(rows: []),
+      agent_work.FindingTable(
+        columns: const ['column'],
+        rows: const [
+          ['cell'],
+        ],
+        sources: const ['source', null],
+        doubtful: const {0},
+        onSource: on,
+        most: 3,
+      ),
+    ];
+    expect(widgets, hasLength(6));
+    const <Color>[tokens.nightSheet, tokens.nightInk];
   });
 }

@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.8.0 — 2026-12-24
+
+Every call an app makes today still compiles. Nothing has been removed or renamed. An app that
+changes nothing looks as it did.
+
+### Added
+
+- `agent_work.dart`, imported by name (`import 'package:paper_clay/agent_work.dart';`): what an
+  assistant hands its owner.
+  - `AgentReview` goes through suggested changes one at a time, along the foot of the page they are
+    for. The page stays in view, so each is decided where it would be made; the way back and on and
+    the buttons stay under the same hand from one change to the next.
+  - `AgentFinding` is one thing it took out of a document, a table or a text: what it is, how much
+    of it and from where, a look at it, and what can be done with it. `caution` says what its owner
+    should know before they rely on it.
+  - `FindingTable` is such a table. Figures stand under each other, and each row can say where it was
+    read, so a figure is checked against the page in one press. A row that was not found where it
+    says carries a warning.
+- `nightSheet` and `nightInk` in `tokens.dart`: a sheet read by night, and the ink on it, for an app
+  that turns a page of its own dark in the dark theme. `context.sheet` stays paper in both.
+
+### Fixed
+
+- `EvidencePanel` cuts a title that is too long for it, where it ran over its edge, and gives its
+  subtitle the room there is.
+
+### For the apps
+
+- **Palimpsest** uses all of it: PDF pages that go dark, the suggestions on a page, and what an
+  assistant extracts from a file.
+- The others need nothing.
+
 ## 0.7.0 — 2026-12-24
 
 Every call an app makes today still compiles. Nothing has been removed or renamed. An app that

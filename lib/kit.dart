@@ -877,19 +877,33 @@ class EvidencePanel extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 4, 6, 4),
             child: Row(
               children: [
-                Text(title, style: context.bodyStrong),
-                if (subtitle != null) ...[
-                  const SizedBox(width: 8),
-                  Flexible(
-                    child: Text(
-                      subtitle!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.caption.copyWith(color: context.text3),
-                    ),
+                Expanded(
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.bodyStrong,
+                        ),
+                      ),
+                      if (subtitle != null) ...[
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Text(
+                            subtitle!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.caption.copyWith(
+                              color: context.text3,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
-                ],
-                const Spacer(),
+                ),
                 ...actions,
                 if (onClose != null)
                   Tooltip(

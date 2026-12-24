@@ -13,6 +13,8 @@
 //   names_0.6.2.txt  the same for 0.6.2, which added agent_setup.dart.
 //   names_0.7.txt  the same for 0.7.0, which added the corners of a card to
 //                  AgentTouched.
+//   names_0.8.txt  the same for 0.8.0, which added agent_work.dart and the
+//                  sheet by night.
 //   names.txt      what the package publishes today. A new name fails until
 //                  this file is regenerated, so nothing is added by accident:
 //
@@ -114,6 +116,7 @@ typedef Pick = void Function(int);
       'test/api/names_0.6.1.txt',
       'test/api/names_0.6.2.txt',
       'test/api/names_0.7.txt',
+      'test/api/names_0.8.txt',
     ]);
   });
 

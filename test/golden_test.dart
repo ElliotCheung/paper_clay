@@ -26,6 +26,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:paper_clay/agent.dart';
 import 'package:paper_clay/agent_now.dart';
 import 'package:paper_clay/agent_task.dart';
+import 'package:paper_clay/agent_work.dart';
 import 'package:paper_clay/paper_clay.dart';
 import 'package:paper_clay/surfaces.dart';
 import 'package:paper_clay/tokens.dart';
@@ -379,6 +380,85 @@ Widget _assistantPage() => Builder(
   ),
 );
 
+/// A page with suggestions to go through at its foot, and beside it what the
+/// assistant took out of the document.
+Widget _workPage() => Builder(
+  builder: (context) => ColoredBox(
+    color: context.pageFill,
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          width: 280,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AgentFinding(
+                  title: 'Orders',
+                  detail: '3 rows',
+                  caution: '1 row not found',
+                  onOpen: () {},
+                  actions: [
+                    FilledButton(onPressed: () {}, child: const Text('Copy')),
+                    Button(onPressed: () {}, child: const Text('Save')),
+                  ],
+                  child: const FindingTable(
+                    columns: ['Day', 'Sacks'],
+                    rows: [
+                      ['Mon', '12'],
+                      ['Tue', '3'],
+                      ['Wed', '0'],
+                    ],
+                    most: 2,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: FindingTable(
+                    columns: const ['Day', 'Sacks', 'Price'],
+                    rows: const [
+                      ['Mon', '12', '48.00'],
+                      ['Tue', '3', '12.00'],
+                      ['Wed', '0', '0.00'],
+                    ],
+                    sources: const ['P. 1', 'P. 2', 'P. 2'],
+                    doubtful: const {2},
+                    onSource: (_) {},
+                  ),
+                ),
+              ),
+              AgentReview(
+                title: 'Teh to the',
+                at: 2,
+                of: 5,
+                where: 'Page 4',
+                onBack: () {},
+                onNext: () {},
+                onClose: () {},
+                actions: [
+                  Button(onPressed: () {}, child: const Text('No')),
+                  FilledButton(onPressed: () {}, child: const Text('Yes')),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  ),
+);
+
 void main() {
   setUpAll(() async {
     final basedir = (goldenFileComparator as LocalFileComparator).basedir;
@@ -406,6 +486,11 @@ void main() {
       // Into the round: ink on its way, the light over the words.
       await tester.pump(const Duration(milliseconds: 880));
       await _matches(tester, 'assistant_$theme');
+    });
+
+    testWidgets('what an assistant hands over ($theme)', (tester) async {
+      await _show(tester, brightness, _workPage());
+      await _matches(tester, 'work_$theme');
     });
 
     testWidgets('the search over a page ($theme)', (tester) async {

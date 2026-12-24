@@ -24,6 +24,7 @@ here before it builds a widget of its own: see [paper_clay first](#paper_clay-fi
 | `agent_task.dart` | Since 0.6.0, and imported by name. `AgentTask`: the kind of work, which decides what is drawn. Plain Dart, so a bridge can name it. See [Assistant work](#assistant-work). |
 | `agent_rules.dart` | Since 0.4.1, and imported by name. Three small rules that let an assistant keep working while its owner moves about the app: `AgentHandles` (a name that stays), `AgentRevisions` (a count for each thing) and `AgentQueue` (a place to wait). Plain Dart; it draws nothing. See [Assistant work](#assistant-work). |
 | `agent_setup.dart` | Since 0.6.2, and imported by name. `showAgentSetup`: connecting an assistant, from choosing it to seeing it there. See [Setting an assistant up](#setting-an-assistant-up). |
+| `agent_work.dart` | Since 0.8.0, and imported by name. What an assistant hands its owner: `AgentReview`, the changes it suggests one at a time at the foot of the page; `AgentFinding` and `FindingTable`, what it took out of a document. See [Assistant work](#assistant-work). |
 | `tokens.dart` | Since 0.5.0, and imported by name. The colours and text sizes the apps had written out as numbers: `noColor`, the veils `scrim` and `scrimDeep`, the shadows `sheetShadow` and `liftShadow`, `sheetInk` and `sheetInk2` for what is written on `context.sheet`, and `context.micro`, `context.fine`, `context.small`, `context.prominent` and `context.reading`. See [Text size, contrast and long lists](#text-size-contrast-and-long-lists). |
 | `lists.dart` | Since 0.5.0, and imported by name. `SideList`: the rows of a long sidebar, built as they scroll into view. |
 | `dialogs.dart` | Since 0.6.1, and imported by name. One way to ask and one way to say that a step failed: `PaperConfirm` with `showPaperConfirm`, and `showFailedStep`. See [Questions and failures](#questions-and-failures). |
@@ -102,6 +103,8 @@ import 'package:paper_clay/agent.dart';
 | A row or a card it asks something about | `AgentTag('Asks you', waiting: true)` |
 | What it wants to do is on hold, and goes on by itself | `held: true` on `AgentTag` or `AgentMark` |
 | A change it suggests, waiting for you | `AgentProposal`, with your Accept and Dismiss buttons |
+| Several changes on a page, to go through one after another | `AgentReview` at the foot of that page, with `at` and `of` (`agent_work.dart`) |
+| What it took out of a document for its owner | `AgentFinding` with a look at it and the buttons that copy or save it, and `FindingTable` for the whole table, each row with the place it was read (`agent_work.dart`) |
 
 Five rules make it one look. The widgets hold the first four; the fifth is for the app.
 
