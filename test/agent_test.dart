@@ -512,6 +512,188 @@ void main() {
     expect(line(), c.agentMark);
   });
 
+  testWidgets('a card is left as it is, with its own edge gone over', (
+    tester,
+  ) async {
+    const words = 'The assistant is listening to this';
+    var pressed = 0;
+    Widget page({
+      bool active = true,
+      bool working = false,
+      AgentTask? task,
+      double? progress,
+      bool waiting = false,
+      bool still = false,
+    }) => MediaQuery(
+      data: MediaQueryData(disableAnimations: still),
+      child: app(
+        Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox(
+            width: 300,
+            height: 120,
+            child: AgentTouched(
+              active: active,
+              working: working,
+              task: task,
+              progress: progress,
+              waiting: waiting,
+              label: words,
+              corners: Metrics.cardRadius,
+              child: GestureDetector(
+                onTap: () => pressed++,
+                child: const ColoredBox(
+                  key: ValueKey('card'),
+                  color: Color(0xffffffff),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    InkEdgePainter edge() =>
+        tester
+                .widget<CustomPaint>(
+                  find.descendant(
+                    of: find.byType(AnimatedOpacity),
+                    matching: find.byType(CustomPaint),
+                  ),
+                )
+                .painter!
+            as InkEdgePainter;
+    AgentMark mark() => tester.widget<AgentMark>(find.byType(AgentMark));
+
+    await tester.pumpWidget(page(active: false));
+    final card = find.byKey(const ValueKey('card'));
+    final place = tester.getRect(card);
+    // The card keeps the whole width: no room is taken for a bar or a mark.
+    expect(place.size, const Size(300, 120));
+    expect(
+      tester.widget<AnimatedOpacity>(find.byType(AnimatedOpacity)).opacity,
+      0,
+    );
+    expect(find.byType(AgentMark), findsNothing);
+
+    // It was here: the whole line in full ink, and the mark, still.
+    await tester.pumpWidget(page());
+    await tester.pumpAndSettle();
+    final c = pageContext(tester);
+    expect(tester.getRect(card), place);
+    expect(edge().color, c.agentMark);
+    expect(edge().corners, Metrics.cardRadius);
+    expect(edge().works, isFalse);
+    expect(edge().clock, isNull);
+    expect(mark().working, isFalse);
+    // No wash behind it, no bar beside it, and nothing passes under it.
+    expect(
+      find.descendant(
+        of: find.byType(AgentTouched),
+        matching: find.byType(AnimatedContainer),
+      ),
+      findsNothing,
+    );
+    expect(_passes(tester), isEmpty);
+    // What is under the line can still be pressed, up to its edge.
+    await tester.tapAt(place.topLeft + const Offset(3, 3));
+    expect(pressed, 1);
+    final handle = tester.ensureSemantics();
+    expect(find.bySemanticsLabel(words), findsOneWidget);
+    handle.dispose();
+
+    // At work: the line is faint, and the work shows on it by its kind.
+    for (final (task, pass) in [
+      (AgentTask.reading, InkPass.read),
+      (AgentTask.looking, InkPass.look),
+      (AgentTask.writing, InkPass.write),
+    ]) {
+      await tester.pumpWidget(page(working: true, task: task));
+      expect(edge().works, isTrue, reason: '$task');
+      expect(edge().pass, pass);
+      expect(edge().clock, isNotNull);
+      expect(tester.getRect(card), place);
+      // One thing moves at a time: a light says enough, and beside a line
+      // that is written the mark stands still.
+      if (pass == InkPass.read) {
+        expect(find.byType(AgentMark), findsNothing);
+      } else {
+        expect(mark().working, isFalse);
+      }
+      await tester.pumpAndSettle();
+    }
+
+    // How far it is: the foot of the line, and now the mark moves.
+    await tester.pumpWidget(
+      page(working: true, task: AgentTask.listening, progress: .4),
+    );
+    expect(edge().progress, .4);
+    expect(edge().works, isTrue);
+    expect(edge().clock, isNull);
+    expect(mark().working, isTrue);
+    expect(mark().task, AgentTask.listening);
+    await tester.pumpAndSettle();
+
+    // A question about it: clay, whole and still.
+    await tester.pumpWidget(page(waiting: true, working: true));
+    expect(edge().color, c.accent);
+    expect(edge().works, isFalse);
+    expect(mark().waiting, isTrue);
+    await tester.pumpAndSettle();
+
+    // No motion asked for: the whole line and the mark say it.
+    await tester.pumpWidget(
+      page(working: true, task: AgentTask.writing, still: true),
+    );
+    expect(edge().works, isFalse);
+    expect(edge().clock, isNull);
+    expect(find.byType(AgentMark), findsOneWidget);
+  });
+
+  test(
+    'the line on a card keeps to its edge, and its foot says how far',
+    () async {
+      const size = Size(200, 100);
+      const ink = Color(0xffe3b657);
+      InkEdgePainter line({bool works = false, double? progress}) =>
+          InkEdgePainter(
+            InkPass.read,
+            ink,
+            corners: Metrics.cardRadius,
+            works: works,
+            progress: progress,
+          );
+      int at(Uint8List rgba, int x, int y) =>
+          rgba[(y * size.width.ceil() + x) * 4 + 3];
+
+      final whole = await _drawn(line(), size);
+      // On the edge, and nowhere else: not in the middle of the card, and not
+      // in the corner the card itself leaves free.
+      expect(at(whole, 100, 1), greaterThan(128));
+      expect(at(whole, 1, 50), greaterThan(128));
+      expect(at(whole, 100, 50), 0);
+      expect(at(whole, 100, 8), 0);
+      expect(at(whole, 0, 0), 0);
+      // The card's own hairline is left to the card.
+      expect(at(whole, 100, 0), 0);
+
+      // While something says more, the line is faint.
+      final started = await _drawn(line(works: true, progress: 0), size);
+      expect(_amount(started), lessThan(_amount(whole) * .6));
+      // The foot goes from the left as far as the work is.
+      final part = await _drawn(line(works: true, progress: .5), size);
+      final most = await _drawn(line(works: true, progress: 1), size);
+      expect(_amount(part), greaterThan(_amount(started)));
+      expect(_amount(most), greaterThan(_amount(part)));
+      expect(at(part, 50, 98), greaterThan(at(part, 150, 98)));
+      expect(at(most, 150, 98), greaterThan(at(part, 150, 98)));
+      // The top stays faint: only the foot fills.
+      expect(at(most, 100, 1), at(started, 100, 1));
+
+      // Too small to have an edge: nothing is drawn, and nothing goes wrong.
+      expect(_amount(await _drawn(line(), const Size(4, 4))), 0);
+    },
+  );
+
   testWidgets('a tag says an assistant had a hand in it', (tester) async {
     await tester.pumpWidget(
       app(

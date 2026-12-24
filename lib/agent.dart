@@ -698,6 +698,11 @@ class _AgentWorkRowState extends State<AgentWorkRow> {
 /// A [picture] is left as it is, with a line round its edge and the light
 /// within: a scan, or the part of one that is looked at.
 ///
+/// A card is left as it is too. Give its [corners], and its own edge is gone
+/// over in gold by hand, in place of the wash and the bar: they are drawn for
+/// a row or a paragraph, and round a card that has a surface, a hairline and
+/// round corners of its own they are the wrong shape.
+///
 /// It only decorates. The child keeps its size and its place whether
 /// [active] or not, so a mark coming or going moves nothing, and the focus
 /// stays where it was.
@@ -737,6 +742,22 @@ class AgentTouched extends StatelessWidget {
   /// Text with margins of its own needs none: it then loses only the 3 px of
   /// the bar, and its lines break where they would without an assistant.
   final EdgeInsetsGeometry padding;
+
+  /// The corners of [child], where it is a card: something with a surface, a
+  /// hairline round it and round corners of its own, such as a question to
+  /// settle. `Metrics.cardRadius` for a card of the kit.
+  ///
+  /// A card is left as it is, as a [picture] is. No wash lies behind it and
+  /// no bar stands beside it, which would both be the wrong shape. Its own
+  /// edge is gone over in the assistant's gold instead, by hand, and the mark
+  /// lies in its top right corner. While the assistant is at it the line is
+  /// faint and the work shows on it: a light goes over the card, or the line
+  /// is written round it. With [progress] the foot of the line is in full ink
+  /// as far as the work is, and the mark moves. Still and whole, it says that
+  /// the assistant was here. With [waiting] it is clay.
+  ///
+  /// It has no [padding]: the card keeps the whole width.
+  final BorderRadius? corners;
   final Widget child;
   const AgentTouched({
     super.key,
@@ -749,6 +770,7 @@ class AgentTouched extends StatelessWidget {
     this.waiting = false,
     this.picture = false,
     this.padding = const EdgeInsets.only(left: 6, right: 14),
+    this.corners,
     required this.child,
   });
 
@@ -819,9 +841,72 @@ class AgentTouched extends StatelessWidget {
     );
   }
 
+  Widget _onCard(BuildContext context, BorderRadius corners) {
+    final ink = waiting ? context.accent : context.agentMark;
+    final works = active && working && !waiting;
+    final pass = InkPass.of(task);
+    final moves = works && progress == null && inkMoves(context);
+    final reads = moves && pass == InkPass.read;
+    final mark = ExcludeSemantics(
+      child: AgentMark(
+        size: 14,
+        icon: icon,
+        task: task,
+        waiting: waiting,
+        // One thing moves at a time. The foot of the line goes on too slowly
+        // to be seen moving, so the mark says that the work goes on.
+        working: works && progress != null,
+      ),
+    );
+    return Semantics(
+      label: active ? label : null,
+      child: Stack(
+        fit: StackFit.passthrough,
+        children: [
+          child,
+          Positioned.fill(
+            child: IgnorePointer(
+              child: AnimatedOpacity(
+                opacity: active ? 1 : 0,
+                duration: _takes(context),
+                child: RepaintBoundary(
+                  child: CustomPaint(
+                    painter: InkEdgePainter(
+                      pass,
+                      ink,
+                      corners: corners,
+                      works: works && (moves || progress != null),
+                      progress: works ? progress : null,
+                      dark: context.dark,
+                      clock: moves ? InkClock.instance : null,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          // As on a row: while a light goes over it, that says enough.
+          if (active && !reads)
+            Positioned(
+              top: 9,
+              right: 11,
+              child: label == null
+                  ? mark
+                  : Tooltip(
+                      message: label!,
+                      excludeFromSemantics: true,
+                      child: mark,
+                    ),
+            ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (picture) return _onPicture(context);
+    if (corners case final corners?) return _onCard(context, corners);
     const clear = Color(0x00000000);
     final (wash, ink) = waiting
         ? (context.accentSoft, context.accent)

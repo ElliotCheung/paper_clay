@@ -427,6 +427,65 @@ _Path _around(Rect r, double radius) {
   };
 }
 
+/// Once round [r], whose corners may each be of a size of their own, from
+/// the end of the top left one. Also how long the way is, and where on it
+/// (from 0 to 1) the foot begins and ends: the straight part of the bottom
+/// edge, which the way goes along from right to left.
+({_Path path, double length, double footFrom, double footTo}) _aroundEach(
+  RRect r,
+) {
+  const quarter = math.pi / 2;
+  final tl = r.tlRadiusX, tr = r.trRadiusX, br = r.brRadiusX, bl = r.blRadiusX;
+  _Path arc(Offset centre, double radius, double from) =>
+      (t) =>
+          centre +
+          Offset(math.cos(from + quarter * t), math.sin(from + quarter * t)) *
+              radius;
+  final parts = <(double, _Path)>[
+    (
+      r.width - tl - tr,
+      _straight(Offset(r.left + tl, r.top), Offset(r.right - tr, r.top)),
+    ),
+    (quarter * tr, arc(Offset(r.right - tr, r.top + tr), tr, -quarter)),
+    (
+      r.height - tr - br,
+      _straight(Offset(r.right, r.top + tr), Offset(r.right, r.bottom - br)),
+    ),
+    (quarter * br, arc(Offset(r.right - br, r.bottom - br), br, 0)),
+    (
+      r.width - br - bl,
+      _straight(Offset(r.right - br, r.bottom), Offset(r.left + bl, r.bottom)),
+    ),
+    (quarter * bl, arc(Offset(r.left + bl, r.bottom - bl), bl, quarter)),
+    (
+      r.height - bl - tl,
+      _straight(Offset(r.left, r.bottom - bl), Offset(r.left, r.top + tl)),
+    ),
+    (quarter * tl, arc(Offset(r.left + tl, r.top + tl), tl, math.pi)),
+  ];
+  final ends = <double>[];
+  var whole = 0.0;
+  for (final (length, _) in parts) {
+    ends.add(whole += math.max(0.0, length));
+  }
+  Offset path(double u) {
+    final at = (u == 1 ? 1.0 : u % 1) * whole;
+    var i = 0;
+    while (i < parts.length - 1 && ends[i] < at) {
+      i++;
+    }
+    final from = i == 0 ? 0.0 : ends[i - 1];
+    return parts[i].$2(_span(at, from, ends[i]));
+  }
+
+  return (
+    path: path,
+    length: whole,
+    footFrom: whole == 0 ? 0 : ends[3] / whole,
+    footTo: whole == 0 ? 0 : ends[4] / whole,
+  );
+}
+
 /// How much ink the subject of a drawing is in while ink moves over it.
 const _quiet = .32;
 
@@ -1114,6 +1173,169 @@ class InkPassPainter extends CustomPainter {
       old.pass != pass ||
       old.color != color ||
       old.edge != edge ||
+      old.progress != progress ||
+      old.dark != dark ||
+      old.clock != clock;
+}
+
+/// Paints work on a card: something with a surface, an edge and round
+/// corners of its own. Nothing is laid under it or set beside it. The card's
+/// own edge is gone over in the assistant's ink, by hand, and that one line
+/// says all of it:
+///
+/// * at rest it is whole, in full ink: the assistant was here;
+/// * while it works the line is faint, and what the work is shows on it or
+///   within it, by its [pass]: a light goes over the card, its edges glow, or
+///   the line is written round it;
+/// * with [progress] the foot of the line is in full ink as far as the work
+///   is.
+///
+/// It is painted over the card, and keeps within the card's own bounds.
+class InkEdgePainter extends CustomPainter {
+  final InkPass pass;
+  final Color color;
+
+  /// The corners of the card.
+  final BorderRadius corners;
+
+  /// Whether the assistant is on it now. The line is then faint, under what
+  /// moves or under the [progress].
+  final bool works;
+  final double? progress;
+  final bool dark;
+  final InkClock? clock;
+  const InkEdgePainter(
+    this.pass,
+    this.color, {
+    required this.corners,
+    this.works = false,
+    this.progress,
+    this.dark = false,
+    this.clock,
+  }) : super(repaint: clock);
+
+  /// The line, as wide as the tip of the pen that writes a mark.
+  static const line = 1.5;
+
+  /// The hairline a card has round it, which the line leaves to the card.
+  static const hairline = 1.0;
+
+  /// How much ink the line is in while something else says more.
+  static const faint = .34;
+
+  Color _light(double alpha) =>
+      _glow.withValues(alpha: dark ? alpha * .55 : alpha);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.shortestSide <= 2 * (hairline + line)) return;
+    final card = corners.toRRect(Offset.zero & size);
+    // The line lies just inside the hairline a card has round it, and
+    // touches it: the two read as one line. Where the card's own edge says
+    // something, such as that its owner is on it, that is still seen.
+    final way = _aroundEach(card.deflate(hairline + line / 2));
+    final p = clock == null ? null : (clock!.tick % pass.round) / pass.round;
+    final pen = _Pen(
+      canvas,
+      color,
+      // One take while the line only lies there: redrawn by hand twelve
+      // times a second, a line this long would shiver round the whole card.
+      _takes.first,
+      1,
+    );
+    void round({double ink = 1}) {
+      pen.stroke(
+        way.path,
+        length: way.length,
+        width: line,
+        ink: ink,
+        stray: .3,
+      );
+    }
+
+    if (!works) return round();
+    if (progress case final far?) {
+      round(ink: faint);
+      // Along the foot from left to right, which the way round goes the
+      // other way.
+      final tip = pen.stroke(
+        (u) => way.path(_mix(way.footTo, way.footFrom, u)),
+        length: (way.footTo - way.footFrom) * way.length,
+        to: far.clamp(0.0, 1.0),
+        width: line + .75,
+        stray: .3,
+      );
+      pen.dab(tip, line + .4);
+      return;
+    }
+    if (p == null) return round();
+    switch (pass) {
+      case InkPass.read:
+        round(ink: faint);
+        canvas
+          ..save()
+          ..clipRRect(card);
+        final area = Offset.zero & size;
+        final t = _ease(_span(p, 0, .84));
+        final shader = Paint();
+        if (area.height > 72) {
+          final band = (area.height * .4).clamp(48.0, 160.0);
+          final y = _mix(-band, area.height, t);
+          shader.shader = ui.Gradient.linear(
+            Offset(0, y),
+            Offset(0, y + band),
+            [_light(0), _light(.3), _light(0)],
+            const [0, .7, 1],
+          );
+        } else {
+          final band = (area.width * .4).clamp(48.0, 200.0);
+          final x = _mix(-band, area.width, t);
+          shader.shader = ui.Gradient.linear(
+            Offset(x, 0),
+            Offset(x + band, 0),
+            [_light(0), _light(.3), _light(0)],
+            const [0, .7, 1],
+          );
+        }
+        canvas
+          ..drawRect(area, shader)
+          ..restore();
+      case InkPass.look:
+        final breath = .5 - .5 * math.cos(2 * math.pi * p);
+        round(ink: _mix(faint, 1, breath));
+        const ring = 1.5;
+        final deep = math.min(20.0, size.shortestSide / 2);
+        for (var d = 0.0; d + ring <= deep; d += ring) {
+          final left = 1 - d / deep;
+          canvas.drawDRRect(
+            card.deflate(d),
+            card.deflate(d + ring),
+            Paint()..color = _light((.04 + .22 * breath) * left * left),
+          );
+        }
+      case InkPass.write:
+        round(ink: faint);
+        final to = _ease(_span(p, 0, .56)), from = _ease(_span(p, .62, 1));
+        if (to - from <= 0) return;
+        final tip = pen.stroke(
+          way.path,
+          length: way.length,
+          from: from,
+          to: to,
+          width: line + .5,
+          stray: .3,
+        );
+        final there = math.min(_span(p, 0, .06), 1 - _span(p, .94, 1));
+        pen.dab(tip, (line + .9) * there);
+    }
+  }
+
+  @override
+  bool shouldRepaint(InkEdgePainter old) =>
+      old.pass != pass ||
+      old.color != color ||
+      old.corners != corners ||
+      old.works != works ||
       old.progress != progress ||
       old.dark != dark ||
       old.clock != clock;

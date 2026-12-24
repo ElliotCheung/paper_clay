@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.7.0 — 2026-12-24
+
+Every call an app makes today still compiles. Nothing has been removed or renamed. An app that
+changes nothing looks as it did.
+
+### Added
+
+- **`AgentTouched(corners:)`, for a card the assistant is at.** `AgentTouched` was drawn for a row
+  or a paragraph: a wash behind it, a bar beside it, a line along its foot and the mark in the
+  corner. Round a card, which has a surface, a hairline and round corners of its own, that is four
+  signals, and two of them the wrong shape: a square block of colour behind a round card. With the
+  card's `corners` (`Metrics.cardRadius` for a card of the kit) the card is left as it is, and its
+  own edge says it, in one line of the assistant's gold, written by hand just inside the card's
+  hairline:
+
+  | What goes on | The edge | The mark, in the top right corner |
+  | --- | --- | --- |
+  | It was here, or wrote this | whole, in full ink | still |
+  | It reads, listens or checks | faint, and a soft light goes over the card | none: the light says it |
+  | It looks | glows and dims | still |
+  | It writes, arranges or builds | faint, and written round the card by hand | still |
+  | With `progress` | faint, and its foot in full ink as far as the work is | moves |
+  | It asks about this (`waiting`) | whole, in clay | the bubble |
+
+  No wash, no bar, and nothing outside the card's own bounds. The card keeps its whole width, so
+  `padding` is not used. The line comes at once and dries slowly, as the mark on a row does, and
+  where the system asks for no motion it is whole and still.
+
+### For the apps
+
+- **Imprint** shows the mark round a question to settle (`FactRow` as a card, inside
+  `AgentHighlightRegion`). To take the new look it passes `corners: Metrics.cardRadius` there, and
+  moves the 10 px under the card out of the marked part, so that the line goes round the card and
+  not round the room under it. Its rows, its fields and its scans stay as they are.
+- The other apps need nothing unless they mark a card of their own.
+
 ## 0.6.2 — 2026-12-24
 
 Every call an app makes today still compiles. Nothing has been removed or renamed.

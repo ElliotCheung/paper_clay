@@ -950,4 +950,24 @@ void main() {
     Navigator.pop(tester.element(find.text('note')));
     await tester.pumpAndSettle();
   });
+
+  // ---- 0.7.0: a card the assistant is at ----------------------------------
+
+  test('the argument 0.7.0 added is optional, and is this', () {
+    const widgets = <Widget>[
+      AgentTouched(active: true, corners: Metrics.cardRadius, child: _box),
+      AgentTouched(
+        active: true,
+        working: true,
+        task: AgentTask.listening,
+        progress: .5,
+        label: 'label',
+        corners: BorderRadius.all(Radius.circular(12)),
+        child: _box,
+      ),
+    ];
+    expect(widgets, hasLength(2));
+    const BorderRadius? none = null;
+    expect(const AgentTouched(active: true, child: _box).corners, none);
+  });
 }
