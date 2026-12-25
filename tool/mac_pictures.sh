@@ -61,6 +61,15 @@ echo "window after the drag:  $after"
 "$out/pointer" click "$pid" 1195 26; sleep 0.5; shot clicked-save
 stop
 
+# In full screen the window's buttons are gone and the bar starts at the edge.
+start --down=300
+osascript -e 'tell application "System Events" to keystroke "f" using {control down, command down}' || true
+sleep 3; shot full-screen
+"$out/pointer" click "$pid" 395 26; sleep 0.5; shot full-screen-clicked
+osascript -e 'tell application "System Events" to keystroke "f" using {control down, command down}' || true
+sleep 3; shot back-in-a-window
+stop
+
 # How long the frames take while the pages go by, on each kind of pane.
 for material in liquid frosted paper; do
   start "--$material" --scroll; sleep 5; stop

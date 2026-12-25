@@ -53,6 +53,14 @@ final class GlassWindow: NSObject {
     center.addObserver(
       self, selector: #selector(leavesFull),
       name: NSWindow.willExitFullScreenNotification, object: window)
+    // Measured again once the window stands still.
+    for settled in [
+      NSWindow.didEnterFullScreenNotification,
+      NSWindow.didExitFullScreenNotification,
+    ] {
+      center.addObserver(
+        self, selector: #selector(settles), name: settled, object: window)
+    }
     center.addObserver(
       self, selector: #selector(closes),
       name: NSWindow.willCloseNotification, object: window)
@@ -87,6 +95,10 @@ final class GlassWindow: NSObject {
   @objc private func leavesFull() {
     full = false
     showBar(true)
+    NotificationCenter.default.post(name: Self.changed, object: nil)
+  }
+
+  @objc private func settles() {
     NotificationCenter.default.post(name: Self.changed, object: nil)
   }
 
