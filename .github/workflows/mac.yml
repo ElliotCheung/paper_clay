@@ -11,6 +11,7 @@ on:
       - 'lib/src/glass/**'
       - 'lib/src/window/**'
       - 'tool/mac_*'
+      - 'tool/flutter.pin'
       - '.github/workflows/mac.yml'
   workflow_dispatch:
 
@@ -33,20 +34,23 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     env:
-      FLUTTER_VERSION: 3.47.9
       FLUTTER_SUPPRESS_ANALYTICS: 'true'
     steps:
       - uses: actions/checkout@v7
+      - name: Read the pin
+        id: pin
+        run: grep -E '^(version|commit)=' tool/flutter.pin >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v6
         with:
           path: ~/flutter
-          key: flutter-mac-${{ runner.arch }}-${{ env.FLUTTER_VERSION }}
-      - name: Flutter ${{ env.FLUTTER_VERSION }}
+          key: flutter-mac-${{ runner.arch }}-${{ steps.pin.outputs.version }}
+      - name: Flutter ${{ steps.pin.outputs.version }}
         run: |
           if [ ! -x "$HOME/flutter/bin/flutter" ]; then
-            git clone --depth 1 --branch "$FLUTTER_VERSION" \
+            git clone --depth 1 --branch '${{ steps.pin.outputs.version }}' \
               https://github.com/flutter/flutter.git "$HOME/flutter"
           fi
+          test "$(git -C "$HOME/flutter" rev-parse HEAD)" = '${{ steps.pin.outputs.commit }}'
           echo "$HOME/flutter/bin" >> "$GITHUB_PATH"
       - run: sw_vers && xcodebuild -version && system_profiler SPDisplaysDataType
       - run: flutter pub get

@@ -551,6 +551,35 @@ A change here changes every app that moves to the new version. Raise the version
 visible change in `CHANGELOG.md`, tag it, and move each app's `ref` when you want it there.
 `fluent_ui` updates land here first; the apps follow.
 
+## A new Flutter
+
+The package and the apps are built with the newest stable Flutter. It is pinned by version, commit
+and SHA-256 in `tool/flutter.pin`, the one place in each repository that names it: the scripts and
+the checks on GitHub read it there.
+
+One build stays behind: Palimpsest's app for Intel Macs, because Flutter tests on none of those
+since 3.50. Its pin is `tool/flutter-intel-mac.pin`, in Palimpsest and here, and the checks run on
+both. So the package uses nothing that only the newer one has. Move that pin only to a version
+that was tried on an Intel Mac.
+
+To move to a new one, on a branch in each repository:
+
+1. **Pin it.** `tool/pin_flutter.py` says what is pinned and what the newest is.
+   `tool/pin_flutter.py <version> . ../ember ../palimpsest` pins it in the folders named, from
+   Flutter's own list of releases.
+2. **Here first.** Run the four commands under "Development" with it, push, and wait for both
+   checks (CI and Mac).
+3. **Then each app.** `tool/bootstrap_flutter` installs it, `flutter pub get` in the app's folder
+   writes `pubspec.lock` (Flutter chooses the versions of a few packages itself), and the build
+   script runs the rest. An app that GitHub does not check has to be built on Windows by someone
+   before it counts as tested.
+4. **Merge.** When only the last number moved (3.50.4 to 3.50.5), once everything has passed. A
+   bigger step waits for the owner, because it can change how the apps look and feel: read what
+   Flutter says it changes, compare pictures from before and after, and show them.
+
+This is no reason for a new version of the package or of an app: what the apps take from here stays
+the same. An installed app gets the new Flutter with its next release.
+
 ## Development
 
 ```powershell

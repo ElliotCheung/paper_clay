@@ -16,25 +16,34 @@ concurrency:
 
 jobs:
   check:
+    strategy:
+      fail-fast: false
+      matrix:
+        # The one the apps are built with, and the older one that Palimpsest's
+        # app for Intel Macs stays on. The package has to work on both.
+        pin: [flutter, flutter-intel-mac]
+    name: ${{ matrix.pin }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    env:
-      # The version the apps pin in tool/bootstrap_flutter.ps1.
-      FLUTTER_VERSION: 3.47.9
     steps:
       - uses: actions/checkout@v7
+
+      - name: Read the pin
+        id: pin
+        run: grep -E '^(version|commit)=' "tool/${{ matrix.pin }}.pin" >> "$GITHUB_OUTPUT"
 
       - uses: actions/cache@v6
         with:
           path: ~/flutter
-          key: flutter-${{ runner.os }}-${{ env.FLUTTER_VERSION }}
+          key: flutter-${{ runner.os }}-${{ steps.pin.outputs.version }}
 
-      - name: Flutter ${{ env.FLUTTER_VERSION }}
+      - name: Flutter ${{ steps.pin.outputs.version }}
         run: |
           if [ ! -x "$HOME/flutter/bin/flutter" ]; then
-            git clone --depth 1 --branch "$FLUTTER_VERSION" \
+            git clone --depth 1 --branch '${{ steps.pin.outputs.version }}' \
               https://github.com/flutter/flutter.git "$HOME/flutter"
           fi
+          test "$(git -C "$HOME/flutter" rev-parse HEAD)" = '${{ steps.pin.outputs.commit }}'
           echo "$HOME/flutter/bin" >> "$GITHUB_PATH"
 
       - run: flutter --version
