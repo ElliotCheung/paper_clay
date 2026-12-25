@@ -166,6 +166,20 @@ void main() {
       expect(_at(tester, work), Offset.zero & const Size(800, 600));
     });
 
+    testWidgets('the button in the head answers at the first click', (
+      tester,
+    ) async {
+      var hidden = 0;
+      await tester.pumpWidget(
+        _app(AppSidebar(name: 'Imprint', onCollapse: () => hidden++)),
+      );
+      await tester.tap(find.byTooltip('Hide the sidebar (Ctrl+B)'));
+      // No time passes: the handle behind it waits for a second click, the
+      // button does not.
+      expect(hidden, 1);
+      await tester.pumpAndSettle();
+    });
+
     testWidgets('the head and the foot say how much they cover', (
       tester,
     ) async {

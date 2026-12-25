@@ -235,30 +235,39 @@ class AppSidebar extends StatelessWidget {
     final glass = context.glass;
     // The window's own buttons are in this row, and it moves the window.
     if (glass.floats) {
-      return WindowHandle(
-        child: Container(
-          height: GlassFrame.head - _inset,
-          margin: const EdgeInsets.only(bottom: 4),
-          padding: EdgeInsets.fromLTRB(
-            glass.lights > 0 ? glass.lights - _inset + 14 : 18,
-            0,
-            8,
-            0,
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  name,
-                  maxLines: 1,
-                  overflow: TextOverflow.fade,
-                  softWrap: false,
-                  style: context.serif(17),
-                ),
+      // It lies behind the button, not around it: a handle waits for a second
+      // click, and the button would wait with it.
+      return Container(
+        height: GlassFrame.head - _inset,
+        margin: const EdgeInsets.only(bottom: 4),
+        child: Stack(
+          children: [
+            const Positioned.fill(child: WindowHandle()),
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                glass.lights > 0 ? glass.lights - _inset + 14 : 18,
+                0,
+                8,
+                0,
               ),
-              ?collapse,
-            ],
-          ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: IgnorePointer(
+                      child: Text(
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.fade,
+                        softWrap: false,
+                        style: context.serif(17),
+                      ),
+                    ),
+                  ),
+                  ?collapse,
+                ],
+              ),
+            ),
+          ],
         ),
       );
     }
