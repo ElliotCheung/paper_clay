@@ -405,6 +405,8 @@ void main() {
     expect(await rows(3), 1);
     expect(await rows(4), 2);
     expect(await rows(6), 2);
+    // Seven leave one alone in two columns as in three: then three it is.
+    expect(await rows(7), 3);
     expect(await rows(4, most: 2), 2);
     expect(await rows(0), 0);
   });

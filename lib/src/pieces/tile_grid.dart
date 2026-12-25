@@ -30,7 +30,9 @@ class TileGrid extends StatelessWidget {
           math.min<int>(children.length, most ?? children.length),
         ),
       );
-      while (columns > 2 && children.length % columns == 1) {
+      if (columns > 2 &&
+          children.length % columns == 1 &&
+          children.length % (columns - 1) != 1) {
         columns--;
       }
       // Whole rows, so the tiles of a row share its height.

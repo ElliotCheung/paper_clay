@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `TileGrid` takes a column away only where that spares a tile standing alone. Seven tiles in three
+  columns went to two, and one still stood alone.
+
 ## 0.8.0 — 2026-12-25
 
 The package has a new shape: one window that every app fills in, and four ways in, by what a file is
