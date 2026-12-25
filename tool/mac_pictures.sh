@@ -13,6 +13,7 @@ cd "$root/example"
 flutter build macos --release
 app="$root/example/build/macos/Build/Products/Release/paper_clay_example.app/Contents/MacOS/paper_clay_example"
 swiftc -O -o "$out/pointer" "$root/tool/mac_pointer.swift"
+"$out/pointer" screen 1440 900
 
 pid=
 start() {
@@ -40,6 +41,7 @@ for theme in light dark; do
   flag=(); [ "$theme" = dark ] && flag=(--dark)
   start ${flag[@]+"${flag[@]}"}; shot "$theme"; stop
   start ${flag[@]+"${flag[@]}"} --down=300; shot "$theme-down"; stop
+  start ${flag[@]+"${flag[@]}"} --swatches; shot "$theme-swatches"; stop
   start ${flag[@]+"${flag[@]}"} --dialog --down=300; shot "$theme-dialog"; stop
   start ${flag[@]+"${flag[@]}"} --frosted --down=300; shot "$theme-frosted"; stop
 done

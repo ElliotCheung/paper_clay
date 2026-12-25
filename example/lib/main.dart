@@ -8,6 +8,8 @@
 //   --paper         without glass
 //   --down=300      scrolled down
 //   --dialog        with a dialog open
+//   --swatches      panes with more and more paper in them, over each kind of
+//                   page
 import 'dart:async';
 
 import 'package:fluent_ui/fluent_ui.dart';
@@ -37,7 +39,9 @@ Future<void> main(List<String> arguments) async {
             : ThemeMode.light,
         theme: buildTheme(Brightness.light),
         darkTheme: buildTheme(Brightness.dark),
-        home: Catalogue(arguments),
+        home: arguments.contains('--swatches')
+            ? const Swatches()
+            : Catalogue(arguments),
       ),
     ),
   );
@@ -201,6 +205,58 @@ class _CatalogueState extends State<Catalogue> {
           ),
         ),
       ),
+    ),
+  );
+}
+
+/// How much paper the glass takes before it stops being glass.
+class Swatches extends StatelessWidget {
+  const Swatches({super.key});
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+    color: context.chrome,
+    child: Column(
+      children: [
+        for (final (page, ink) in const [
+          (Color(0xffffffff), Color(0xff1f1e1b)),
+          (Color(0xff111111), Color(0xffffffff)),
+          (Color(0xff2f6fb0), Color(0xffffffff)),
+          (Color(0xffe8c84a), Color(0xff1f1e1b)),
+        ])
+          Expanded(
+            child: ColoredBox(
+              color: page,
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: Text(
+                      'Lines of print that go by under the controls. ' * 60,
+                      style: TextStyle(color: ink),
+                    ),
+                  ),
+                  Center(
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      children: [
+                        for (final paper in const [0, 10, 20, 30, 45, 60, 75])
+                          GlassPane(
+                            radius: 18,
+                            tint: context.card.withValues(alpha: paper / 100),
+                            child: SizedBox(
+                              width: 104,
+                              height: 64,
+                              child: Center(child: Text('Paper $paper')),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
     ),
   );
 }

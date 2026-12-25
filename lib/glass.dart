@@ -398,19 +398,10 @@ class _SheetState extends State<_Sheet> {
         ),
       ),
     );
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: corners,
-        boxShadow: [
-          // Outside the pane only: under it, it would grey what shows
-          // through.
-          BoxShadow(
-            color: Color(dark ? 0x59000000 : 0x241f1e1b),
-            blurRadius: 12,
-            offset: const Offset(0, 2),
-            blurStyle: BlurStyle.outer,
-          ),
-        ],
+    return CustomPaint(
+      painter: _Shadow(
+        radius: widget.radius,
+        color: Color(dark ? 0x59000000 : 0x241f1e1b),
       ),
       child: frosted
           ? ClipRRect(
@@ -427,6 +418,40 @@ class _SheetState extends State<_Sheet> {
           : sheet,
     );
   }
+}
+
+/// The shadow of a pane, around it only: under it, it would grey what shows
+/// through.
+class _Shadow extends CustomPainter {
+  final double radius;
+  final Color color;
+  const _Shadow({required this.radius, required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final pane = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      Radius.circular(radius),
+    );
+    canvas
+      ..save()
+      ..clipPath(
+        Path()
+          ..fillType = PathFillType.evenOdd
+          ..addRect((Offset.zero & size).inflate(_Sheet.room))
+          ..addRRect(pane),
+      )
+      ..drawRRect(
+        pane.shift(const Offset(0, 2)),
+        Paint()
+          ..color = color
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6.5),
+      )
+      ..restore();
+  }
+
+  @override
+  bool shouldRepaint(_Shadow old) => old.radius != radius || old.color != color;
 }
 
 /// One thing in a [GlassBar].
@@ -718,6 +743,21 @@ class GlassStage extends StatelessWidget {
   }
 }
 
+/// What a [GlassFrame] has at its foot: a pane as wide as its words need.
+/// Without glass it is [child] as it is.
+class GlassFoot extends StatelessWidget {
+  final Widget child;
+  const GlassFoot({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) => context.glass.floats
+      ? ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1080),
+          child: GlassPane(radius: 18, child: child),
+        )
+      : child;
+}
+
 /// The room the work has, and how much of it the head and the foot cover.
 class _Covered extends BoxConstraints {
   final double top, bottom;
@@ -742,9 +782,9 @@ enum _Part { work, fade, handle, bar, under, foot }
 ///
 /// What they cover is the `padding` of the `MediaQuery` in [child].
 class GlassFrame extends StatelessWidget {
-  /// The controls at the head; without them there is only the strip that
-  /// moves the window.
-  final GlassBar? bar;
+  /// The controls at the head, a [GlassBar]; without them there is only the
+  /// strip that moves the window.
+  final Widget? bar;
 
   /// Under the bar: a field to search with, a notice.
   final Widget? under;
@@ -857,25 +897,51 @@ class _FrameLayout extends MultiChildLayoutDelegate {
       old.head != head || old.left != left || old.right != right;
 }
 
-/// Lets what scrolls up under the head of the window fade before it is under
-/// the controls, so they are read against something quiet.
+/// Lets what scrolls up under the head of the window blur and fade before it
+/// is under the controls, so they, and the words between them, are read
+/// against something quiet.
 class _EdgeFade extends StatelessWidget {
   const _EdgeFade();
 
   @override
   Widget build(BuildContext context) => IgnorePointer(
-    child: DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          stops: const [0, .55, 1],
-          colors: [
-            for (final alpha in const [.82, .46, .0])
-              context.chrome.withValues(alpha: alpha),
-          ],
+    child: Stack(
+      fit: StackFit.expand,
+      children: [
+        // Each goes less far down than the one before and blurs what that
+        // one did, so there is no line where it begins.
+        if (context.glass.material != GlassMaterial.solid)
+          for (final part in const [1.0, .84, .68, .5])
+            Align(
+              alignment: Alignment.topCenter,
+              child: FractionallySizedBox(
+                heightFactor: part,
+                child: ClipRect(
+                  child: BackdropFilter(
+                    filter: ui.ImageFilter.blur(
+                      sigmaX: 3,
+                      sigmaY: 3,
+                      tileMode: TileMode.mirror,
+                    ),
+                    child: const SizedBox.expand(),
+                  ),
+                ),
+              ),
+            ),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              stops: const [0, .6, 1],
+              colors: [
+                for (final alpha in const [.86, .7, .0])
+                  context.chrome.withValues(alpha: alpha),
+              ],
+            ),
+          ),
         ),
-      ),
+      ],
     ),
   );
 }

@@ -36,6 +36,7 @@ import 'package:fluent_ui/fluent_ui.dart';
 
 import 'agent_task.dart';
 import 'common.dart';
+import 'glass.dart';
 import 'src/agent_ink.dart';
 import 'theme.dart';
 
@@ -1112,11 +1113,13 @@ class AgentAsk extends StatelessWidget {
     liveRegion: true,
     child: Container(
       padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
-      decoration: BoxDecoration(
-        color: context.card,
-        border: Border.all(color: context.stroke),
-        borderRadius: Metrics.cardRadius,
-      ),
+      decoration: context.onGlass
+          ? null
+          : BoxDecoration(
+              color: context.card,
+              border: Border.all(color: context.stroke),
+              borderRadius: Metrics.cardRadius,
+            ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

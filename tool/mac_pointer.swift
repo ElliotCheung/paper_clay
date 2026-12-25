@@ -5,9 +5,33 @@
 //   mac_pointer click <pid> <x> <y>
 //   mac_pointer drag <pid> <x> <y> <to x> <to y>
 //   mac_pointer scroll <pid> <x> <y> <lines>
+//   mac_pointer screen <width> <height>   the sharpest mode of that size, or
+//                                         the largest there is
 import Cocoa
 
 let words = CommandLine.arguments.dropFirst().map { String($0) }
+
+if words.first == "screen", words.count == 3 {
+  let screen = CGMainDisplayID()
+  let all = [kCGDisplayShowDuplicateLowResolutionModes: true] as CFDictionary
+  let modes = CGDisplayCopyAllDisplayModes(screen, all) as? [CGDisplayMode] ?? []
+  func say(_ m: CGDisplayMode) -> String {
+    "\(m.width)x\(m.height) (\(m.pixelWidth)x\(m.pixelHeight))"
+  }
+  print("screen modes:", Set(modes.map(say)).sorted().joined(separator: ", "))
+  let usable = modes.filter { $0.isUsableForDesktopGUI() }
+  let asked = usable.filter { "\($0.width)" == words[1] && "\($0.height)" == words[2] }
+  let best = asked.max { $0.pixelWidth < $1.pixelWidth }
+    ?? usable.max { $0.width * $0.height < $1.width * $1.height }
+  // For the session: a mode set the short way goes back when this ends.
+  var change: CGDisplayConfigRef?
+  if let best, CGBeginDisplayConfiguration(&change) == .success {
+    CGConfigureDisplayWithDisplayMode(change, screen, best, nil)
+    let done = CGCompleteDisplayConfiguration(change, .forSession)
+    print("screen now:", say(best), done == .success ? "" : "refused \(done.rawValue)")
+  }
+  exit(0)
+}
 guard words.count >= 2, let pid = Int32(words[1]) else { exit(2) }
 
 func window() -> (id: Int, frame: CGRect)? {

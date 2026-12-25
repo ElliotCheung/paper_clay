@@ -15,6 +15,7 @@
 //                  AgentTouched.
 //   names_0.8.txt  the same for 0.8.0, which added agent_work.dart and the
 //                  sheet by night.
+//   names_0.9.txt  the same for 0.9.0, which added glass.dart.
 //   names.txt      what the package publishes today. A new name fails until
 //                  this file is regenerated, so nothing is added by accident:
 //
