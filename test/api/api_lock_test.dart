@@ -30,6 +30,8 @@ import 'package:paper_clay/agent_work.dart' as agent_work;
 import 'package:paper_clay/common.dart' as common;
 import 'package:paper_clay/dialogs.dart';
 import 'package:paper_clay/dialogs.dart' as dialogs;
+import 'package:paper_clay/glass.dart' show GlassTokens;
+import 'package:paper_clay/glass.dart' as glass;
 import 'package:paper_clay/icon_font.dart' as icon_font;
 import 'package:paper_clay/kit.dart' as kit;
 import 'package:paper_clay/lists.dart';
@@ -1016,5 +1018,95 @@ void main() {
     ];
     expect(widgets, hasLength(6));
     const <Color>[tokens.nightSheet, tokens.nightInk];
+  });
+
+  // ---- 0.9.0: glass.dart, which an app imports by name -------------------
+
+  test('what 0.9.0 added is called like this', () {
+    // Every material and weight is one an app may name.
+    expect(glass.GlassMaterial.values.map((m) => m.name), [
+      'none',
+      'solid',
+      'frosted',
+      'liquid',
+    ]);
+    expect(glass.GlassWeight.values.map((w) => w.name), [
+      'thin',
+      'regular',
+      'thick',
+    ]);
+    const glass.GlassLook look = glass.GlassLook(
+      glass.GlassMaterial.frosted,
+      contrast: true,
+      bar: 52,
+      lights: 76,
+    );
+    final bool floats = look.floats;
+    expect(floats, isTrue);
+    expect(glass.GlassLook.none.floats, isFalse);
+    final ValueNotifier<glass.GlassLook> system = glass.Glass.look;
+    expect(system.value, glass.GlassLook.none);
+    // Named, not called: they talk to a Mac.
+    const Future<void> Function() prepare = glass.Glass.prepare;
+    const List<void Function()> window = [glass.Glass.drag, glass.Glass.zoom];
+    expect([prepare, ...window], hasLength(3));
+
+    final widgets = <Widget>[
+      const glass.GlassScope(child: _box),
+      const glass.GlassScope(look: look, child: _box),
+      const glass.GlassPane(child: _box),
+      const glass.GlassPane(
+        radius: 12,
+        weight: glass.GlassWeight.thin,
+        tint: Color(0x00000000),
+        child: _box,
+      ),
+      const glass.FloatBox(paper: BoxDecoration(), child: _box),
+      const glass.FloatBox(
+        paper: BoxDecoration(),
+        radius: 12,
+        weight: glass.GlassWeight.regular,
+        width: 100,
+        constraints: BoxConstraints(),
+        margin: EdgeInsets.zero,
+        padding: EdgeInsets.zero,
+        clipBehavior: Clip.antiAlias,
+        child: _box,
+      ),
+      const glass.GlassBar(
+        items: [
+          glass.BarItem(_box),
+          glass.BarItem(_box, tint: Color(0xff000000)),
+          glass.BarItem.words(_box),
+        ],
+      ),
+      const glass.WindowHandle(),
+      const glass.WindowHandle(child: _box),
+      const glass.GlassStage(sidebar: null, width: 200, child: _box),
+      const glass.GlassFrame(child: _box),
+      const glass.GlassFrame(bar: _box, under: _box, foot: _box, child: _box),
+      const glass.GlassFoot(child: _box),
+      const glass.MenuButton(title: _box, items: []),
+      const glass.MenuButton(
+        title: _box,
+        items: [],
+        disabled: true,
+        placement: FlyoutPlacementMode.bottomLeft,
+        onClose: _nothing,
+      ),
+    ];
+    expect(widgets, hasLength(15));
+    const Widget Function(BuildContext, List<MenuFlyoutItemBase>) menu =
+        glass.paperMenu;
+    expect(menu, isNotNull);
+    const double head = glass.GlassFrame.head;
+    expect(head + glass.GlassBar.height + glass.GlassBar.gap, 96);
+    glass.GlassLook of(BuildContext context) => context.glass;
+    List<bool> on(BuildContext context) => [
+      context.onGlass,
+      context.onGlassBar,
+    ];
+    List<Color> fills(BuildContext context) => [context.well, context.plate];
+    expect([of, on, fills], hasLength(3));
   });
 }

@@ -88,7 +88,10 @@ void main() {
           ),
         ),
       );
-      expect(_at(tester, find.byKey(const ValueKey('work'))).left, sidebarWidth);
+      expect(
+        _at(tester, find.byKey(const ValueKey('work'))).left,
+        sidebarWidth,
+      );
       expect(covered, EdgeInsets.zero);
       expect(find.byType(GlassPane), findsNothing);
       expect(find.byType(BackdropFilter), findsNothing);
@@ -236,6 +239,7 @@ void main() {
       expect(one.height, lessThanOrEqualTo(GlassBar.height));
       await tester.tap(find.text('One'));
       await tester.tap(find.text('Two'));
+      await tester.pumpAndSettle();
       expect(pressed, 11);
     });
 

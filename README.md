@@ -28,6 +28,7 @@ here before it builds a widget of its own: see [paper_clay first](#paper_clay-fi
 | `tokens.dart` | Since 0.5.0, and imported by name. The colours and text sizes the apps had written out as numbers: `noColor`, the veils `scrim` and `scrimDeep`, the shadows `sheetShadow` and `liftShadow`, `sheetInk` and `sheetInk2` for what is written on `context.sheet`, and `context.micro`, `context.fine`, `context.small`, `context.prominent` and `context.reading`. See [Text size, contrast and long lists](#text-size-contrast-and-long-lists). |
 | `lists.dart` | Since 0.5.0, and imported by name. `SideList`: the rows of a long sidebar, built as they scroll into view. |
 | `dialogs.dart` | Since 0.6.1, and imported by name. One way to ask and one way to say that a step failed: `PaperConfirm` with `showPaperConfirm`, and `showFailedStep`. See [Questions and failures](#questions-and-failures). |
+| `glass.dart` | Since 0.9.0, and imported by name. Liquid Glass for the apps that run on a Mac: `Glass.prepare` and `GlassScope`, which turn it on; `GlassStage`, `GlassFrame`, `GlassBar` and `GlassFoot`, the layout in which the work fills the window and the controls float over it; `GlassPane` and `FloatBox` for one pane; `MenuButton` and `paperMenu`. See [Glass on a Mac](#glass-on-a-mac). |
 | `surfaces.dart` | Since 0.4.0, and imported by name. The quiet surfaces the apps had each drawn for themselves: `StatusChip`, `SectionTitle`, `Notice`, `Meter`, `ChoiceCard`, `PaperDialog` with `dialogScrim`, `fieldBox` and `fieldEdge` for a hairline text field, and `StartupProblem`. See [Shared surfaces](#shared-surfaces) and [Voice](#voice). |
 
 ## Using it in an app
@@ -282,6 +283,70 @@ import 'package:paper_clay/dialogs.dart';
    leaves by itself (`showProblem`). What worked is a toast, or nothing. A failure that says what
    became of files on disk, and so has to be read before going on, may still be a dialog.
 
+## Glass on a Mac
+
+On macOS 26 and later an app can stand on Apple's Liquid Glass. The glass is the system's own
+(`NSGlassEffectView`, hosted under Flutter's controls), so it bends and lights what is under it as
+Apple's apps do, and it follows Reduce Transparency and Increase Contrast by itself. It is still
+paper_clay: the glass is tinted with the paper of the theme, so ink keeps its contrast.
+
+```dart
+import 'package:paper_clay/glass.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Glass.prepare();
+  runApp(GlassScope(child: MyApp()));
+}
+```
+
+and in `macos/Runner/MainFlutterWindow.swift`, so the work runs up under the title bar and the
+window's three buttons stand on the sidebar:
+
+```swift
+import paper_clay
+…
+PaperClayWindow.adopt(self)
+```
+
+| The system | What floats is |
+| --- | --- |
+| macOS 26 and later, built with Xcode 26 or later | Liquid Glass |
+| macOS 12 to 15 | frosted paper, blurred by Flutter |
+| the same with Reduce Transparency | solid paper with a hairline |
+| Windows and Linux, or an app without a `GlassScope` | nothing: the layout and the look of 0.8.0 |
+
+`context.glass.floats` says whether anything does. An app lays itself out for both:
+
+```dart
+GlassStage(
+  sidebar: open ? AppSidebar(…) : null,
+  width: sidebarWidth,
+  child: context.glass.floats
+      ? GlassFrame(bar: GlassBar(items: […]), foot: GlassFoot(child: …), child: pages)
+      : Column(children: [bar, Expanded(child: pages), foot]),
+)
+```
+
+How much of the work the sidebar, the head and the foot cover is `MediaQuery.paddingOf(context)`
+inside it, as with a phone's notch. Give a list that padding, and its first line starts clear of the
+glass and scrolls under it.
+
+**Where glass goes, and where it does not:**
+
+- Only on what floats: the sidebar, the bar, a menu, a dialog, the search, what stands at the foot.
+  Never on the work: a page, a list, a card on a page stays paper.
+- Never glass on glass. What stands on a pane has no surface of its own: `context.well` is a step
+  down and `context.plate` a step up, on paper and on glass alike.
+- In a `GlassBar`, one pane for what belongs together. Words that only say something stand between
+  the panes, without one (`BarItem.words`). One button at most has a `tint`: the one that matters.
+- A bar's empty part moves the window, and a double click on it does what the person chose for title
+  bars. `WindowHandle` is that part, for a head of your own.
+
+Glass can be judged on a Mac only. `.github/workflows/mac.yml` builds `example/` on one and takes
+pictures of it in each of its states (`tool/mac_pictures.sh`). A widget test gives the look by hand:
+`GlassScope(look: GlassLook(GlassMaterial.frosted), child: …)`.
+
 ## Text size, contrast and long lists
 
 Three things every piece here holds to, and every piece an app builds should too.
@@ -402,7 +467,7 @@ package is young, not that its API is loose: it promises more than
 called. A library added later is frozen the same way from the version that adds it: `agent.dart`
 from 0.3.0, `surfaces.dart` from 0.4.0, `agent_rules.dart` from 0.4.1, `tokens.dart` and
 `lists.dart` from 0.5.0, `agent_now.dart` and `agent_task.dart` from 0.6.0,
-`dialogs.dart` from 0.6.1.
+`dialogs.dart` from 0.6.1, `glass.dart` from 0.9.0.
 
 - No widget, function, constant, token or enum value is removed or renamed.
 - No argument is removed, renamed, made required, or given a narrower type.

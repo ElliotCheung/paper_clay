@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.9.0 — 2026-12-25
+
+Every call an app makes today still compiles. Nothing has been removed or renamed. An app that
+changes nothing looks as it did, and on Windows and Linux so does one that turns the glass on.
+
+### Added
+
+- **Liquid Glass for the Mac versions of the apps** (`glass.dart`, imported by name:
+  `import 'package:paper_clay/glass.dart';`). On macOS 26 and later the sidebar, the bar, menus,
+  dialogs, the search and what stands at the foot of a page float over the work on Apple's own
+  glass, tinted with the paper of the theme. Before macOS 26 they are frosted paper, and solid paper
+  where the person asked the system for less transparency.
+  - `Glass.prepare()` and `GlassScope` turn it on, and `PaperClayWindow.adopt(self)` in the Mac
+    runner gives the work the whole window, up under the title bar.
+  - `GlassStage`, `GlassFrame`, `GlassBar` with `BarItem`, and `GlassFoot` are the layout; what they
+    cover is the `padding` of the `MediaQuery` inside them.
+  - `GlassPane` and `FloatBox` are one pane, `MenuButton` and `paperMenu` a menu on one,
+    `WindowHandle` an empty part of the head that moves the window.
+  - `context.glass`, `context.onGlass`, `context.well` and `context.plate` for a widget that stands
+    on paper in one place and on glass in another.
+- The package has a Mac half now (Swift, in `macos/`). It is built for the Mac only: on Windows and
+  Linux nothing native is added to an app.
+- `example/`, a window to look at the glass in, and a check that builds it on a Mac and takes
+  pictures of it.
+
+### For the apps
+
+- **Palimpsest** uses it in its Mac version.
+- The others need nothing until they have one.
+
 ## 0.8.0 — 2026-12-24
 
 Every call an app makes today still compiles. Nothing has been removed or renamed. An app that

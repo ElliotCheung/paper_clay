@@ -118,6 +118,7 @@ typedef Pick = void Function(int);
       'test/api/names_0.6.2.txt',
       'test/api/names_0.7.txt',
       'test/api/names_0.8.txt',
+      'test/api/names_0.9.txt',
     ]);
   });
 
