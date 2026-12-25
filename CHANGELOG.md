@@ -15,7 +15,8 @@ changes nothing looks as it did, and on Windows and Linux so does one that turns
   - `Glass.prepare()` and `GlassScope` turn it on, and `PaperClayWindow.adopt(self)` in the Mac
     runner gives the work the whole window, up under the title bar.
   - `GlassStage`, `GlassFrame`, `GlassBar` with `BarItem`, and `GlassFoot` are the layout; what they
-    cover is the `padding` of the `MediaQuery` inside them.
+    cover is the `padding` of the `MediaQuery` inside them. `GlassScroll` keeps scroll bars clear of
+    it.
   - `GlassPane` and `FloatBox` are one pane, `MenuButton` and `paperMenu` a menu on one,
     `WindowHandle` an empty part of the head that moves the window.
   - `context.glass`, `context.onGlass`, `context.well` and `context.plate` for a widget that stands
