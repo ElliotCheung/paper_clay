@@ -39,6 +39,9 @@ func window() -> (id: Int, frame: CGRect)? {
     CGWindowListCopyWindowInfo(
       [.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
     as? [[String: Any]] ?? []
+  // The largest: in full screen a program has a second one, for the title bar
+  // that waits above the screen.
+  var largest: (id: Int, frame: CGRect)?
   for one in list
   where one[kCGWindowOwnerPID as String] as? Int32 == pid
     && one[kCGWindowLayer as String] as? Int == 0
@@ -47,9 +50,10 @@ func window() -> (id: Int, frame: CGRect)? {
       let box = one[kCGWindowBounds as String] as? NSDictionary,
       let frame = CGRect(dictionaryRepresentation: box), frame.width > 200
     else { continue }
-    return (id, frame)
+    let area = largest.map { $0.frame.width * $0.frame.height } ?? 0
+    if frame.width * frame.height > area { largest = (id, frame) }
   }
-  return nil
+  return largest
 }
 
 guard let found = window() else {
