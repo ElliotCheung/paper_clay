@@ -22,8 +22,14 @@ concurrency:
 
 jobs:
   glass:
-    # The first with Liquid Glass.
-    runs-on: macos-26
+    strategy:
+      fail-fast: false
+      matrix:
+        # The first with Liquid Glass, and one from before it: there the panes
+        # are frosted, and the kit does not know the glass.
+        os: [macos-26, macos-15]
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     env:
       FLUTTER_VERSION: 3.47.5
@@ -48,7 +54,16 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: pictures
+          name: pictures-${{ matrix.os }}
           path: ${{ runner.temp }}/pictures/*.png
           if-no-files-found: warn
           retention-days: 14
+      # For now: two pictures of the older Mac in the log.
+      - name: Pictures in the log
+        if: matrix.os == 'macos-15'
+        run: |
+          cd "$RUNNER_TEMP/pictures"
+          for f in light-down.png dark-down.png clicked-menu.png; do
+            sips -s format jpeg -s formatOptions 88 "$f" --out "${f%.png}.jpg" >/dev/null
+            echo "@@BEGIN ${f%.png}.jpg"; base64 -b 4000 -i "${f%.png}.jpg"; echo "@@END"
+          done
