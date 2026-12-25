@@ -301,7 +301,6 @@ glass.dart  MenuButton.onClose
 glass.dart  MenuButton.placement
 glass.dart  MenuButton.title
 glass.dart  WindowHandle
-glass.dart  WindowHandle.child
 glass.dart  paperMenu
 icon_font.dart  iconFont
 icon_font.dart  iconFontFamily

@@ -1081,7 +1081,6 @@ void main() {
         ],
       ),
       const glass.WindowHandle(),
-      const glass.WindowHandle(child: _box),
       const glass.GlassStage(sidebar: null, width: 200, child: _box),
       const glass.GlassFrame(child: _box),
       const glass.GlassFrame(bar: _box, under: _box, foot: _box, child: _box),
@@ -1095,7 +1094,7 @@ void main() {
         onClose: _nothing,
       ),
     ];
-    expect(widgets, hasLength(15));
+    expect(widgets, hasLength(14));
     const Widget Function(BuildContext, List<MenuFlyoutItemBase>) menu =
         glass.paperMenu;
     expect(menu, isNotNull);

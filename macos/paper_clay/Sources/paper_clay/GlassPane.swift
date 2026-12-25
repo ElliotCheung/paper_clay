@@ -9,7 +9,6 @@ struct GlassLook {
   var margin: CGFloat = 0
   var tint: NSColor?
   var dark = false
-  var clear = false
 
   init(_ arguments: Any?) {
     guard let of = arguments as? [String: Any] else { return }
@@ -19,7 +18,6 @@ struct GlassLook {
     radius = number("radius") ?? radius
     margin = number("margin") ?? margin
     dark = of["dark"] as? Bool ?? dark
-    clear = of["clear"] as? Bool ?? clear
     if let argb = (of["tint"] as? NSNumber)?.int64Value {
       func part(_ shift: Int64) -> CGFloat {
         CGFloat((argb >> shift) & 0xff) / 255
@@ -77,7 +75,6 @@ final class GlassHost: NSView {
       if #available(macOS 26.0, *), let glass = pane as? NSGlassEffectView {
         glass.cornerRadius = look.radius
         glass.tintColor = look.tint
-        glass.style = look.clear ? .clear : .regular
       }
     #endif
     needsLayout = true

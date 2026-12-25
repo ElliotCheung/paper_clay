@@ -210,11 +210,10 @@ class _OnPane extends InheritedWidget {
 /// their own paper in it keeps them one family, and keeps ink readable
 /// whatever scrolls by underneath.
 Color _paper(BuildContext context, GlassWeight weight) {
-  final dark = context.dark;
   final alpha = switch (weight) {
-    GlassWeight.thin => dark ? .34 : .38,
-    GlassWeight.regular => dark ? .46 : .50,
-    GlassWeight.thick => dark ? .72 : .74,
+    GlassWeight.thin => .20,
+    GlassWeight.regular => .28,
+    GlassWeight.thick => .45,
   };
   final color = switch (weight) {
     GlassWeight.regular => context.chrome,
@@ -222,6 +221,14 @@ Color _paper(BuildContext context, GlassWeight weight) {
   };
   return color.withValues(alpha: context.glass.contrast ? .9 : alpha);
 }
+
+/// How much paper it takes where Flutter draws the pane: a blur alone holds
+/// back far less than the system's glass.
+double _drawnPaper(GlassWeight weight) => switch (weight) {
+  GlassWeight.thin => .70,
+  GlassWeight.regular => .74,
+  GlassWeight.thick => .84,
+};
 
 /// A pane that floats over the work, and [child] on it.
 ///
@@ -386,7 +393,9 @@ class _SheetState extends State<_Sheet> {
     final Widget sheet = DecoratedBox(
       decoration: BoxDecoration(
         color: frosted
-            ? paper.withValues(alpha: math.max(paper.a, .72))
+            ? paper.withValues(
+                alpha: math.max(paper.a, _drawnPaper(widget.weight)),
+              )
             : Color.alphaBlend(paper.withValues(alpha: 1), context.card),
         borderRadius: corners,
         border: Border.all(
@@ -678,16 +687,17 @@ class _RenderBarRow extends RenderBox
 
 /// An empty part of the head of the window: it moves the window, and a double
 /// click does what the person chose for a title bar.
+///
+/// It goes behind the buttons there, never around them: it waits for a second
+/// click, and a button in it would wait too.
 class WindowHandle extends StatelessWidget {
-  final Widget? child;
-  const WindowHandle({super.key, this.child});
+  const WindowHandle({super.key});
 
   @override
   Widget build(BuildContext context) => GestureDetector(
     behavior: HitTestBehavior.opaque,
     onPanStart: (_) => Glass.drag(),
     onDoubleTap: Glass.zoom,
-    child: child,
   );
 }
 
@@ -957,6 +967,9 @@ Widget paperMenu(BuildContext context, List<MenuFlyoutItemBase> items) {
     child: FluentTheme(
       data: context.fluent.copyWith(
         acrylicFallbackColor: const Color(0x00000000),
+        // Flat as it is, fluent_ui lays two shadows under it, and with nothing
+        // drawn over them they show through: in the paper's own colour.
+        shadowColor: context.card,
       ),
       child: DisableAcrylic(
         child: MenuFlyout(
