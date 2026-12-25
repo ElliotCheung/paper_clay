@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import 'common.dart';
@@ -23,6 +24,10 @@ const _chevronDown = IconData(0xe136, fontFamily: _phosphor);
 const _chevronRight = IconData(0xe13a, fontFamily: _phosphor);
 
 const sidebarWidth = 272.0;
+
+/// The key for the sidebar, as this system writes it.
+String get _sidebarKey =>
+    defaultTargetPlatform == TargetPlatform.macOS ? '⌘B' : 'Ctrl+B';
 
 /// A text box with no box of its own, for a field that sits inside a
 /// surface that already has one. (A null border keeps fluent's default.)
@@ -226,7 +231,7 @@ class AppSidebar extends StatelessWidget {
     final collapse = onCollapse == null
         ? null
         : Tooltip(
-            message: 'Hide the sidebar (Ctrl+B)',
+            message: 'Hide the sidebar ($_sidebarKey)',
             child: IconButton(
               icon: Icon(_panel, size: 18, color: context.text2),
               onPressed: onCollapse,
@@ -330,7 +335,7 @@ class SidebarToggle extends StatelessWidget {
   const SidebarToggle({super.key, required this.onPressed});
   @override
   Widget build(BuildContext context) => Tooltip(
-    message: 'Show the sidebar (Ctrl+B)',
+    message: 'Show the sidebar ($_sidebarKey)',
     child: IconButton(
       icon: Icon(_panel, size: 18, color: context.text2),
       onPressed: onPressed,

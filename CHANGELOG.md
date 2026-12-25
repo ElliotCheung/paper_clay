@@ -26,6 +26,10 @@ changes nothing looks as it did, and on Windows and Linux so does one that turns
 - `example/`, a window to look at the glass in, and a check that builds it on a Mac and takes
   pictures of it.
 
+### Fixed
+
+- On a Mac the button for the sidebar names the key there is: ⌘B, not Ctrl+B.
+
 ### For the apps
 
 - **Palimpsest** uses it in its Mac version.

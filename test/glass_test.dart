@@ -2,6 +2,7 @@
 // mac_pictures.sh takes pictures there); this holds what is Flutter's: that
 // nothing changes without glass, and where things stand with it.
 import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:paper_clay/agent.dart';
 import 'package:paper_clay/glass.dart';
@@ -319,6 +320,57 @@ void main() {
       expect(chosen, ['text']);
       expect(closed, 1);
       expect(find.text('Text'), findsNothing);
+    });
+
+    testWidgets('what the keyboard moves to is clear of what floats', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _app(
+          GlassFrame(
+            foot: const GlassFoot(child: SizedBox(width: 200, height: 60)),
+            child: Builder(
+              builder: (context) => SingleChildScrollView(
+                padding: MediaQuery.paddingOf(context),
+                child: Column(
+                  children: [
+                    for (var i = 0; i < 40; i++)
+                      Button(onPressed: () {}, child: Text('Row $i')),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      final foot = tester.getRect(find.byType(GlassFoot));
+      Rect focused() {
+        final box =
+            FocusManager.instance.primaryFocus!.context!.findRenderObject()!
+                as RenderBox;
+        return box.localToGlobal(Offset.zero) & box.size;
+      }
+
+      for (var i = 0; i < 40; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        await tester.pump();
+        expect(focused().bottom, lessThanOrEqualTo(foot.top), reason: '$i');
+      }
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      for (var i = 0; i < 39; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        await tester.pump();
+        expect(
+          focused().top,
+          greaterThanOrEqualTo(GlassFrame.head),
+          reason: '$i back',
+        );
+      }
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      expect(find.text('Row 0').hitTestable(), findsOneWidget);
     });
 
     testWidgets('dialogs, the search and what an assistant asks stand on it', (

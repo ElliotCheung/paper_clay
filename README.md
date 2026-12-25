@@ -332,6 +332,11 @@ How much of the work the sidebar, the head and the foot cover is `MediaQuery.pad
 inside it, as with a phone's notch. Give a list that padding, and its first line starts clear of the
 glass and scrolls under it; put a `GlassScroll` round it, and its scroll bar keeps clear too.
 
+A page that is one `SingleChildScrollView` has it simpler: a `SafeArea` round it and
+`clipBehavior: Clip.none`. It then ends where the glass begins and still goes on under it, and a
+place it is told to show (`Scrollable.ensureVisible`) is never under the head. What the keyboard
+moves to in a `GlassFrame` is brought clear by itself.
+
 **Where glass goes, and where it does not:**
 
 - Only on what floats: the sidebar, the bar, a menu, a dialog, the search, what stands at the foot.

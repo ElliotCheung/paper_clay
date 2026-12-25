@@ -841,7 +841,12 @@ class GlassFrame extends StatelessWidget {
                     bottom: covered?.bottom ?? 0,
                   ),
                 ),
-                child: child,
+                child: FocusTraversalGroup(
+                  policy: ReadingOrderTraversalPolicy(
+                    requestFocusCallback: _reach,
+                  ),
+                  child: child,
+                ),
               );
             },
           ),
@@ -854,6 +859,50 @@ class GlassFrame extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Brings what the keyboard moves to into view, and clear of what floats over
+/// it: Flutter alone stops at the edge of the list, which is under the glass.
+void _reach(
+  FocusNode node, {
+  ScrollPositionAlignmentPolicy? alignmentPolicy,
+  double? alignment,
+  Duration? duration,
+  Curve? curve,
+}) {
+  FocusTraversalPolicy.defaultTraversalRequestFocusCallback(
+    node,
+    alignmentPolicy: alignmentPolicy,
+    alignment: alignment,
+    duration: duration,
+    curve: curve,
+  );
+  WidgetsBinding.instance
+    ..addPostFrameCallback((_) => _clear(node.context))
+    ..ensureVisualUpdate();
+}
+
+void _clear(BuildContext? context) {
+  if (context == null || !context.mounted) return;
+  final list = Scrollable.maybeOf(context);
+  final thing = context.findRenderObject();
+  final room = list?.context.findRenderObject();
+  if (list == null || list.axisDirection != AxisDirection.down) return;
+  if (thing is! RenderBox || room is! RenderBox) return;
+  final media = MediaQuery.of(context), covered = media.padding;
+  Rect at(RenderBox box) => box.localToGlobal(Offset.zero) & box.size;
+  final seen = at(thing).inflate(GlassBar.gap), all = at(room);
+  final head = math.max(covered.top, all.top);
+  final foot = math.min(media.size.height - covered.bottom, all.bottom);
+  final by = seen.top < head
+      ? seen.top - head
+      : math.max(0, math.min(seen.bottom - foot, seen.top - head));
+  final position = list.position;
+  final to = (position.pixels + by).clamp(
+    position.minScrollExtent,
+    position.maxScrollExtent,
+  );
+  if (to != position.pixels) position.jumpTo(to);
 }
 
 class _FrameLayout extends MultiChildLayoutDelegate {
