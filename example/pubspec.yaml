@@ -1,0 +1,16 @@
+name: paper_clay_example
+description: Glass on a Mac, to look at. Not an app.
+publish_to: none
+version: 1.0.0+1
+environment:
+  sdk: '>=3.12.0 <4.0.0'
+dependencies:
+  flutter:
+    sdk: flutter
+  fluent_ui: 4.17.0
+  paper_clay:
+    path: ..
+dev_dependencies:
+  flutter_lints: ^6.0.0
+flutter:
+  uses-material-design: false

@@ -1,7 +1,7 @@
 name: paper_clay
-description: The paper-and-clay design language shared by Imprint, Folio, Platen and Ember (Fluent UI, Windows).
+description: The paper-and-clay design language shared by Imprint, Folio, Platen, Ember, Palimpsest and Spindle (Fluent UI).
 publish_to: none
-version: 0.8.0
+version: 0.9.0
 
 environment:
   sdk: '>=3.12.0 <4.0.0'
@@ -20,6 +20,12 @@ dev_dependencies:
   flutter_lints: ^6.0.0
 
 flutter:
+  # Only a Mac has native code here: Apple's glass, for glass.dart. Nothing is
+  # compiled into an app on Windows or Linux.
+  plugin:
+    platforms:
+      macos:
+        pluginClass: PaperClayPlugin
   # No uses-material-design: the package uses no Material icons, and each app
   # sets its own (fluent_ui's notice about it in `flutter test` is harmless).
   fonts:

@@ -1,0 +1,64 @@
+# The Mac half: Linux cannot compile it, so a Mac does, whenever it or what
+# draws on it changes. It also opens the example and takes pictures of it:
+# glass is something to look at.
+name: Mac
+
+on:
+  push:
+    paths:
+      - 'macos/**'
+      - 'example/**'
+      - 'lib/glass.dart'
+      - 'tool/mac_*'
+      - '.github/workflows/mac.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mac-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  glass:
+    # The first with Liquid Glass.
+    runs-on: macos-26
+    timeout-minutes: 30
+    env:
+      FLUTTER_VERSION: 3.47.5
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: ~/flutter
+          key: flutter-mac-${{ runner.arch }}-${{ env.FLUTTER_VERSION }}
+      - name: Flutter ${{ env.FLUTTER_VERSION }}
+        run: |
+          if [ ! -x "$HOME/flutter/bin/flutter" ]; then
+            git clone --depth 1 --branch "$FLUTTER_VERSION" \
+              https://github.com/flutter/flutter.git "$HOME/flutter"
+          fi
+          echo "$HOME/flutter/bin" >> "$GITHUB_PATH"
+      - run: sw_vers && xcodebuild -version && system_profiler SPDisplaysDataType
+      - run: flutter pub get
+      - name: Build, open, take pictures
+        run: tool/mac_pictures.sh "$RUNNER_TEMP/pictures"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pictures
+          path: ${{ runner.temp }}/pictures/*.png
+          if-no-files-found: warn
+          retention-days: 14
+      # For now, while the look is being made: the pictures in the log.
+      - name: Pictures in the log
+        if: always()
+        run: |
+          cat "$RUNNER_TEMP/pictures/app.log" || true
+          cd "$RUNNER_TEMP/pictures"
+          for f in *.png; do
+            sips -s format jpeg -s formatOptions 88 "$f" --out "${f%.png}.jpg" >/dev/null
+            echo "@@BEGIN ${f%.png}.jpg"; base64 -b 4000 -i "${f%.png}.jpg"; echo "@@END"
+          done

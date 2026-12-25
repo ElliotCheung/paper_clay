@@ -28,6 +28,7 @@ import 'package:fluent_ui/fluent_ui.dart';
 
 import 'agent.dart';
 import 'common.dart';
+import 'glass.dart';
 import 'theme.dart';
 import 'tokens.dart';
 
@@ -133,13 +134,19 @@ class AgentReview extends StatelessWidget {
       label: of > 1 ? 'Suggestion $at of $of' : 'Suggestion',
       child: Container(
         padding: const EdgeInsets.fromLTRB(16, 10, 12, 12),
-        decoration: BoxDecoration(
-          color: context.card,
-          border: Border(top: BorderSide(color: context.stroke)),
-          boxShadow: const [
-            BoxShadow(color: liftShadow, blurRadius: 4, offset: Offset(0, -1)),
-          ],
-        ),
+        decoration: context.onGlass
+            ? null
+            : BoxDecoration(
+                color: context.card,
+                border: Border(top: BorderSide(color: context.stroke)),
+                boxShadow: const [
+                  BoxShadow(
+                    color: liftShadow,
+                    blurRadius: 4,
+                    offset: Offset(0, -1),
+                  ),
+                ],
+              ),
         child: SideOrBelow(
           indent: 28,
           children: [

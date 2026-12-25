@@ -28,6 +28,7 @@ library;
 import 'package:fluent_ui/fluent_ui.dart';
 
 import 'common.dart';
+import 'glass.dart';
 import 'kit.dart';
 import 'theme.dart';
 
@@ -414,7 +415,7 @@ class PaperDialog extends StatelessWidget {
       child: Semantics(
         scopesRoute: true,
         explicitChildNodes: true,
-        child: Container(
+        child: FloatBox(
           constraints: BoxConstraints(
             minWidth: constraints.minWidth,
             maxWidth: constraints.maxWidth,
@@ -428,7 +429,8 @@ class PaperDialog extends StatelessWidget {
           ),
           margin: const EdgeInsets.all(24),
           padding: const EdgeInsets.fromLTRB(28, 24, 28, 22),
-          decoration: BoxDecoration(
+          radius: 20,
+          paper: BoxDecoration(
             color: context.card,
             border: Border.all(color: context.stroke),
             borderRadius: Metrics.overlayRadius,
@@ -494,7 +496,7 @@ class PaperDialog extends StatelessWidget {
 /// `foregroundDecoration`, which takes away the underline the control would
 /// draw.
 WidgetStateProperty<BoxDecoration> fieldBox(BuildContext context) {
-  final fill = context.card;
+  final fill = context.plate;
   final idle = context.stroke;
   final focus = context.text3;
   return WidgetStateProperty.resolveWith(

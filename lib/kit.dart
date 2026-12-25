@@ -4,6 +4,7 @@ import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'common.dart';
+import 'glass.dart';
 import 'theme.dart';
 
 /// The pieces the apps are laid out with: a named sidebar, a start box,
@@ -135,7 +136,7 @@ class Kbd extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
     decoration: BoxDecoration(
-      color: context.card,
+      color: context.plate,
       border: Border.all(color: context.stroke),
       borderRadius: BorderRadius.circular(5),
     ),
@@ -191,67 +192,126 @@ class AppSidebar extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: sidebarWidth,
-    decoration: BoxDecoration(
-      color: context.chrome,
-      border: Border(right: BorderSide(color: context.divider)),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(18, 12, 8, 8),
+  Widget build(BuildContext context) {
+    final glass = context.glass;
+    if (!glass.floats) {
+      return Container(
+        width: sidebarWidth,
+        decoration: BoxDecoration(
+          color: context.chrome,
+          border: Border(right: BorderSide(color: context.divider)),
+        ),
+        child: _rows(context),
+      );
+    }
+    // Over the work, just inside the window's own round corner.
+    return SizedBox(
+      width: sidebarWidth,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(_inset, _inset, 0, _inset),
+        child: GlassPane(
+          radius: glass.material == GlassMaterial.liquid
+              ? 18
+              : Metrics.control + 2,
+          child: _rows(context),
+        ),
+      ),
+    );
+  }
+
+  /// How far the floating sidebar stands off the edge of the window.
+  static const _inset = 8.0;
+
+  Widget _head(BuildContext context) {
+    final collapse = onCollapse == null
+        ? null
+        : Tooltip(
+            message: 'Hide the sidebar (Ctrl+B)',
+            child: IconButton(
+              icon: Icon(_panel, size: 18, color: context.text2),
+              onPressed: onCollapse,
+            ),
+          );
+    final glass = context.glass;
+    // The window's own buttons are in this row, and it moves the window.
+    if (glass.floats) {
+      return WindowHandle(
+        child: Container(
+          height: GlassFrame.head - _inset,
+          margin: const EdgeInsets.only(bottom: 4),
+          padding: EdgeInsets.fromLTRB(
+            glass.lights > 0 ? glass.lights - _inset + 14 : 18,
+            0,
+            8,
+            0,
+          ),
           child: Row(
             children: [
-              if (mark != null) ...[
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(6),
-                  child: Image(
-                    image: mark!,
-                    width: 24,
-                    height: 24,
-                    filterQuality: FilterQuality.medium,
-                  ),
+              Expanded(
+                child: Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.fade,
+                  softWrap: false,
+                  style: context.serif(17),
                 ),
-                const SizedBox(width: 10),
-              ],
-              Expanded(child: Text(name, style: context.serif(19))),
-              if (onCollapse != null)
-                Tooltip(
-                  message: 'Hide the sidebar (Ctrl+B)',
-                  child: IconButton(
-                    icon: Icon(_panel, size: 18, color: context.text2),
-                    onPressed: onCollapse,
-                  ),
-                ),
+              ),
+              ?collapse,
             ],
           ),
         ),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(18, 12, 8, 8),
+      child: Row(
+        children: [
+          if (mark != null) ...[
+            ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: Image(
+                image: mark!,
+                width: 24,
+                height: 24,
+                filterQuality: FilterQuality.medium,
+              ),
+            ),
+            const SizedBox(width: 10),
+          ],
+          Expanded(child: Text(name, style: context.serif(19))),
+          ?collapse,
+        ],
+      ),
+    );
+  }
+
+  Widget _rows(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      _head(context),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: top,
+        ),
+      ),
+      Expanded(child: body ?? const SizedBox.shrink()),
+      if (foot.isNotEmpty) ...[
+        Container(
+          height: 1,
+          margin: const EdgeInsets.symmetric(horizontal: 10),
+          color: context.divider,
+        ),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10),
+          padding: const EdgeInsets.fromLTRB(10, 6, 10, 10),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: top,
+            children: foot,
           ),
         ),
-        Expanded(child: body ?? const SizedBox.shrink()),
-        if (foot.isNotEmpty) ...[
-          Container(
-            height: 1,
-            margin: const EdgeInsets.symmetric(horizontal: 10),
-            color: context.divider,
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(10, 6, 10, 10),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: foot,
-            ),
-          ),
-        ],
       ],
-    ),
+    ],
   );
 }
 
@@ -305,7 +365,7 @@ class SideRow extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 8),
             decoration: BoxDecoration(
               color: selected
-                  ? context.sunken
+                  ? context.well
                   : states.isHovered && onPressed != null
                   ? context.subtle
                   : null,
@@ -424,7 +484,7 @@ class SideItem extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
             decoration: BoxDecoration(
               color: selected
-                  ? context.sunken
+                  ? context.well
                   : states.isHovered
                   ? context.subtle
                   : null,
@@ -495,11 +555,14 @@ class Segmented<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(2),
-    decoration: BoxDecoration(
-      color: context.sunken,
-      borderRadius: BorderRadius.circular(8),
-    ),
+    padding: EdgeInsets.all(context.onGlassBar ? 4 : 2),
+    // On the round pane of a bar, the pane is its bed.
+    decoration: context.onGlassBar
+        ? null
+        : BoxDecoration(
+            color: context.well,
+            borderRadius: BorderRadius.circular(8),
+          ),
     child: Row(
       children: [
         for (final (value, label) in items)
@@ -517,8 +580,10 @@ class Segmented<T> extends StatelessWidget {
                       constraints: const BoxConstraints(minHeight: 26),
                       padding: const EdgeInsets.symmetric(horizontal: 4),
                       decoration: BoxDecoration(
-                        color: on ? context.card : null,
-                        borderRadius: BorderRadius.circular(6),
+                        color: on ? context.plate : null,
+                        borderRadius: BorderRadius.circular(
+                          context.onGlassBar ? 999 : 6,
+                        ),
                         border: on ? Border.all(color: context.stroke) : null,
                       ),
                       // As tall as its text and no shorter than the control.
@@ -764,7 +829,7 @@ class _SendButton extends StatelessWidget {
           height: 34,
           decoration: BoxDecoration(
             color: onPressed == null
-                ? context.sunken
+                ? context.well
                 : states.isPressed
                 ? context.accent.withValues(alpha: .76)
                 : states.isHovered
@@ -966,7 +1031,11 @@ class _SplitWithPanelState extends State<SplitWithPanel> {
       final work = KeyedSubtree(key: _workKey, child: widget.child);
       final panel = widget.panel;
       if (panel == null) return work;
-      final all = constraints.maxWidth;
+      // What a floating sidebar covers is no room to work in.
+      final under = context.glass.floats
+          ? MediaQuery.paddingOf(context).left
+          : 0.0;
+      final all = constraints.maxWidth - under;
       final room = all - _handle;
       final cover = room < _panelLeast + _workLeast;
       var most = (all - _work).clamp(
@@ -1030,7 +1099,7 @@ class _SplitWithPanelState extends State<SplitWithPanel> {
             ),
           SizedBox(
             key: const ValueKey('split-panel'),
-            width: cover ? all : width,
+            width: cover ? constraints.maxWidth : width,
             child: panel,
           ),
         ],
@@ -1050,9 +1119,11 @@ class FloatingBar extends StatelessWidget {
     this.padding = const EdgeInsets.all(4),
   });
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => FloatBox(
     padding: padding,
-    decoration: BoxDecoration(
+    radius: Metrics.card,
+    weight: GlassWeight.regular,
+    paper: BoxDecoration(
       color: context.card,
       border: Border.all(color: context.stroke),
       borderRadius: BorderRadius.circular(10),
@@ -1260,11 +1331,11 @@ class _PaletteState extends State<_Palette> {
           const SingleActivator(LogicalKeyboardKey.escape): () =>
               Navigator.pop(context),
         },
-        child: Container(
+        child: FloatBox(
           width: 600,
           constraints: const BoxConstraints(maxHeight: 460),
           margin: const EdgeInsets.symmetric(horizontal: 24),
-          decoration: BoxDecoration(
+          paper: BoxDecoration(
             color: context.card,
             border: Border.all(color: context.stroke),
             borderRadius: BorderRadius.circular(14),
@@ -1402,7 +1473,7 @@ class _PaletteRow extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           decoration: BoxDecoration(
-            color: on ? context.sunken : null,
+            color: on ? context.well : null,
             borderRadius: BorderRadius.circular(8),
           ),
           child: Row(
@@ -1533,10 +1604,10 @@ class _SettingsDialogState extends State<_SettingsDialog> {
         },
         child: Focus(
           autofocus: true,
-          child: Container(
+          child: FloatBox(
             constraints: const BoxConstraints(maxWidth: 860, maxHeight: 640),
             margin: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
+            paper: BoxDecoration(
               color: context.card,
               border: Border.all(color: context.stroke),
               borderRadius: BorderRadius.circular(14),
@@ -1596,7 +1667,9 @@ class _SettingsDialogState extends State<_SettingsDialog> {
                       children: [
                         Container(
                           width: 196,
-                          color: context.chrome,
+                          color: context.onGlass
+                              ? context.well
+                              : context.chrome,
                           padding: const EdgeInsets.fromLTRB(10, 18, 0, 0),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1703,7 +1776,7 @@ class _PaneTab extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 10),
           decoration: BoxDecoration(
             color: selected
-                ? context.sunken
+                ? context.well
                 : states.isHovered
                 ? context.subtle
                 : null,
