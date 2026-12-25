@@ -920,59 +920,65 @@ class _EdgeFade extends StatelessWidget {
   const _EdgeFade(this.ground);
 
   @override
-  Widget build(BuildContext context) => IgnorePointer(
-    child: Stack(
-      fit: StackFit.expand,
-      children: [
-        // Each goes less far down than the one before and blurs more, so
-        // there is no line where it begins. As a group they read what is
-        // under them once.
-        if (context.glass.material != GlassMaterial.solid)
-          BackdropGroup(
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                for (final (part, blur) in const [
-                  (1.0, 2.0),
-                  (.86, 3.5),
-                  (.7, 5.0),
-                  (.52, 6.0),
-                ])
-                  Align(
-                    alignment: Alignment.topCenter,
-                    child: FractionallySizedBox(
-                      heightFactor: part,
-                      child: ClipRect(
-                        child: BackdropFilter.grouped(
-                          filter: ui.ImageFilter.blur(
-                            sigmaX: blur,
-                            sigmaY: blur,
-                            tileMode: TileMode.mirror,
+  Widget build(BuildContext context) {
+    final solid = context.glass.material == GlassMaterial.solid;
+    return IgnorePointer(
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          // Each goes less far down than the one before and blurs more, so
+          // there is no line where it begins. As a group they read what is
+          // under them once.
+          if (!solid)
+            BackdropGroup(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  for (final (part, blur) in const [
+                    (1.0, 2.0),
+                    (.86, 3.5),
+                    (.7, 5.0),
+                    (.52, 6.0),
+                  ])
+                    Align(
+                      alignment: Alignment.topCenter,
+                      child: FractionallySizedBox(
+                        heightFactor: part,
+                        child: ClipRect(
+                          child: BackdropFilter.grouped(
+                            filter: ui.ImageFilter.blur(
+                              sigmaX: blur,
+                              sigmaY: blur,
+                              tileMode: TileMode.mirror,
+                            ),
+                            child: const SizedBox.expand(),
                           ),
-                          child: const SizedBox.expand(),
                         ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
+            ),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                // Where nothing is to show through, nothing does under the
+                // words either.
+                stops: solid ? const [0, .8, 1] : const [0, .6, 1],
+                colors: [
+                  for (final alpha
+                      in solid ? const [1.0, 1.0, .0] : const [.86, .7, .0])
+                    ground.withValues(alpha: alpha),
+                ],
+              ),
             ),
           ),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              stops: const [0, .6, 1],
-              colors: [
-                for (final alpha in const [.86, .7, .0])
-                  ground.withValues(alpha: alpha),
-              ],
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 }
 
 /// Keeps the scroll bars in [child] clear of what floats over it. A list keeps
