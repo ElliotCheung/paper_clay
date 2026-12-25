@@ -90,6 +90,7 @@ class _CatalogueState extends State<Catalogue> {
   }
 
   Future<void> _time() async {
+    final material = context.glass.material.name;
     final frames = <FrameTiming>[];
     void take(List<FrameTiming> some) => frames.addAll(some);
     SchedulerBinding.instance.addTimingsCallback(take);
@@ -106,7 +107,7 @@ class _CatalogueState extends State<Catalogue> {
     }
 
     stdout.writeln(
-      'scrolled on ${context.mounted ? context.glass.material.name : ''}: '
+      'scrolled on $material: '
       '${frames.length} frames; ms to build '
       '${at(.5, (f) => f.buildDuration)} (nine of ten under '
       '${at(.9, (f) => f.buildDuration)}), to draw '
