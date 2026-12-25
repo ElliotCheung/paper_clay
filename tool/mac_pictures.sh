@@ -66,6 +66,8 @@ start --down=300
 osascript -e 'tell application "System Events" to keystroke "f" using {control down, command down}' || true
 sleep 3; shot full-screen
 "$out/pointer" click "$pid" 395 26; sleep 0.5; shot full-screen-clicked
+"$out/pointer" click "$pid" 485 36; sleep 0.8; shot full-screen-menu
+"$out/pointer" click "$pid" 1000 600; sleep 0.5
 osascript -e 'tell application "System Events" to keystroke "f" using {control down, command down}' || true
 sleep 3; shot back-in-a-window
 stop
@@ -74,6 +76,7 @@ stop
 for material in liquid frosted paper; do
   start "--$material" --scroll; sleep 5; stop
 done
+start --alone --scroll; sleep 5; stop
 grep scrolled "$out/app.log" || true
 
 # As the person asked the system for it, where this Mac lets a script do so.

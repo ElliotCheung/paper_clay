@@ -50,17 +50,11 @@ final class GlassWindow: NSObject {
     center.addObserver(
       self, selector: #selector(entersFull),
       name: NSWindow.willEnterFullScreenNotification, object: window)
+    // Not before it is out of it: a bar that is put back on the way leaves
+    // the three buttons where a window without one has them.
     center.addObserver(
-      self, selector: #selector(leavesFull),
-      name: NSWindow.willExitFullScreenNotification, object: window)
-    // Measured again once the window stands still.
-    for settled in [
-      NSWindow.didEnterFullScreenNotification,
-      NSWindow.didExitFullScreenNotification,
-    ] {
-      center.addObserver(
-        self, selector: #selector(settles), name: settled, object: window)
-    }
+      self, selector: #selector(leftFull),
+      name: NSWindow.didExitFullScreenNotification, object: window)
     center.addObserver(
       self, selector: #selector(closes),
       name: NSWindow.willCloseNotification, object: window)
@@ -92,13 +86,10 @@ final class GlassWindow: NSObject {
     NotificationCenter.default.post(name: Self.changed, object: nil)
   }
 
-  @objc private func leavesFull() {
+  @objc private func leftFull() {
     full = false
     showBar(true)
-    NotificationCenter.default.post(name: Self.changed, object: nil)
-  }
-
-  @objc private func settles() {
+    window?.layoutIfNeeded()
     NotificationCenter.default.post(name: Self.changed, object: nil)
   }
 
@@ -165,12 +156,14 @@ final class GlassWindow: NSObject {
 
   /// Whether [event] falls on the empty bar: not on its buttons, not while
   /// a sheet is up, and not on a window that a click has yet to bring
-  /// forward.
+  /// forward. In full screen there is no bar, but what is left of the title
+  /// bar can still lie there.
   private func lies(_ event: NSEvent, over window: NSWindow) -> Bool {
-    guard !full, window.isKeyWindow, window.attachedSheet == nil,
+    guard window.isKeyWindow, window.attachedSheet == nil,
       let content = window.contentView, let frame = content.superview,
-      event.locationInWindow.y >= window.contentLayoutRect.maxY,
-      event.locationInWindow.y < content.frame.height - 3
+      full
+        || event.locationInWindow.y >= window.contentLayoutRect.maxY
+          && event.locationInWindow.y < content.frame.height - 3
     else { return false }
     guard let hit = frame.hitTest(event.locationInWindow) else { return false }
     return !hit.isDescendant(of: content) && !(hit is NSControl)

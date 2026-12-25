@@ -8,6 +8,7 @@
 //   --paper         without glass
 //   --down=300      scrolled down
 //   --dialog        with a dialog open
+//   --alone         without the sidebar
 //   --scroll        scrolls for three seconds and prints how long the frames
 //                   took
 //   --swatches      panes with more and more paper in them, over each kind of
@@ -66,7 +67,8 @@ class _CatalogueState extends State<Catalogue> {
           .substring(7),
     ),
   );
-  var _sidebar = true, _view = 'Read', _pressed = 0;
+  late var _sidebar = !widget.arguments.contains('--alone');
+  var _view = 'Read', _pressed = 0;
 
   @override
   void initState() {
