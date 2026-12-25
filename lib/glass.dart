@@ -924,26 +924,39 @@ class _EdgeFade extends StatelessWidget {
     child: Stack(
       fit: StackFit.expand,
       children: [
-        // Each goes less far down than the one before and blurs what that
-        // one did, so there is no line where it begins.
+        // Each goes less far down than the one before and blurs more, so
+        // there is no line where it begins. As a group they read what is
+        // under them once.
         if (context.glass.material != GlassMaterial.solid)
-          for (final part in const [1.0, .84, .68, .5])
-            Align(
-              alignment: Alignment.topCenter,
-              child: FractionallySizedBox(
-                heightFactor: part,
-                child: ClipRect(
-                  child: BackdropFilter(
-                    filter: ui.ImageFilter.blur(
-                      sigmaX: 3,
-                      sigmaY: 3,
-                      tileMode: TileMode.mirror,
+          BackdropGroup(
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                for (final (part, blur) in const [
+                  (1.0, 2.0),
+                  (.86, 3.5),
+                  (.7, 5.0),
+                  (.52, 6.0),
+                ])
+                  Align(
+                    alignment: Alignment.topCenter,
+                    child: FractionallySizedBox(
+                      heightFactor: part,
+                      child: ClipRect(
+                        child: BackdropFilter.grouped(
+                          filter: ui.ImageFilter.blur(
+                            sigmaX: blur,
+                            sigmaY: blur,
+                            tileMode: TileMode.mirror,
+                          ),
+                          child: const SizedBox.expand(),
+                        ),
+                      ),
                     ),
-                    child: const SizedBox.expand(),
                   ),
-                ),
-              ),
+              ],
             ),
+          ),
         DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(

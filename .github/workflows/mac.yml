@@ -58,9 +58,8 @@ jobs:
           path: ${{ runner.temp }}/pictures/*.png
           if-no-files-found: warn
           retention-days: 14
-      # For now: two pictures of the older Mac in the log.
+      # For now: a few of the pictures in the log.
       - name: Pictures in the log
-        if: matrix.os == 'macos-15'
         run: |
           cd "$RUNNER_TEMP/pictures"
           for f in light-down.png dark-down.png clicked-menu.png; do
