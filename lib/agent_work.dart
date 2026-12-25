@@ -28,7 +28,7 @@ import 'package:fluent_ui/fluent_ui.dart';
 
 import 'agent.dart';
 import 'common.dart';
-import 'glass.dart';
+import 'src/glass/glass.dart';
 import 'theme.dart';
 import 'tokens.dart';
 

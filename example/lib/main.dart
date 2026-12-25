@@ -18,9 +18,7 @@ import 'dart:io';
 
 import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:paper_clay/dialogs.dart';
-import 'package:paper_clay/glass.dart';
-import 'package:paper_clay/paper_clay.dart';
+import 'package:paper_clay/window.dart';
 
 Future<void> main(List<String> arguments) async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -29,7 +27,8 @@ Future<void> main(List<String> arguments) async {
   GlassLook of(GlassMaterial material) =>
       GlassLook(material, bar: system.bar, lights: system.lights);
   runApp(
-    GlassScope(
+    PaperApp(
+      title: 'Catalogue',
       look: arguments.contains('--frosted')
           ? of(GlassMaterial.frosted)
           : arguments.contains('--solid')
@@ -37,17 +36,12 @@ Future<void> main(List<String> arguments) async {
           : arguments.contains('--paper')
           ? GlassLook.none
           : null,
-      child: FluentApp(
-        debugShowCheckedModeBanner: false,
-        themeMode: arguments.contains('--dark')
-            ? ThemeMode.dark
-            : ThemeMode.light,
-        theme: buildTheme(Brightness.light),
-        darkTheme: buildTheme(Brightness.dark),
-        home: arguments.contains('--swatches')
-            ? const Swatches()
-            : Catalogue(arguments),
-      ),
+      themeMode: arguments.contains('--dark')
+          ? ThemeMode.dark
+          : ThemeMode.light,
+      home: arguments.contains('--swatches')
+          ? const Swatches()
+          : Catalogue(arguments),
     ),
   );
 }
@@ -67,7 +61,9 @@ class _CatalogueState extends State<Catalogue> {
           .substring(7),
     ),
   );
-  late var _sidebar = !widget.arguments.contains('--alone');
+  late final _sidebar = SidebarState(
+    open: !widget.arguments.contains('--alone'),
+  );
   var _view = 'Read', _pressed = 0;
 
   @override
@@ -120,46 +116,42 @@ class _CatalogueState extends State<Catalogue> {
   @override
   void dispose() {
     _scroll.dispose();
+    _sidebar.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => ColoredBox(
-    color: context.chrome,
-    child: GlassStage(
-      width: sidebarWidth,
-      sidebar: !_sidebar
-          ? null
-          : AppSidebar(
-              name: 'Catalogue',
-              onCollapse: () => setState(() => _sidebar = false),
-              top: [
-                NewRow('Open', onPressed: () {}, trailing: const Kbd('⌘ O')),
-                SideRow('Search', onPressed: () {}, trailing: const Kbd('⌘ K')),
-                const SideLabel('Pages'),
-                SideRow('The first', selected: true, onPressed: () {}),
-                SideRow('The second', onPressed: () {}),
-              ],
-              body: const SizedBox(),
-              foot: [SideRow('Settings', onPressed: () {})],
-            ),
-      child: context.glass.floats
-          ? GlassFrame(bar: _bar(), foot: _foot(context), child: _pages())
-          : Column(
-              children: [
-                Expanded(child: _pages()),
-                _foot(context),
-              ],
-            ),
+  Widget build(BuildContext context) => PaperWindow(
+    state: _sidebar,
+    sidebar: (context, hide) => AppSidebar(
+      name: 'Catalogue',
+      onCollapse: hide,
+      top: [
+        NewRow('Open', onPressed: () {}, trailing: const Kbd('Ctrl O')),
+        SideRow('Search', onPressed: () {}, trailing: const Kbd('Ctrl K')),
+        const SideLabel('Pages'),
+        SideRow('The first', selected: true, onPressed: () {}),
+        SideRow('The second', onPressed: () {}),
+      ],
+      body: const SizedBox(),
+      foot: [SideRow('Settings', onPressed: () {})],
+    ),
+    framed: true,
+    page: ListenableBuilder(
+      listenable: _sidebar,
+      builder: (context, _) => PaperFrame(
+        ground: context.chrome,
+        bar: _bar(context),
+        foot: _foot(context),
+        child: _pages(),
+      ),
     ),
   );
 
-  GlassBar _bar() => GlassBar(
+  PaperBar _bar(BuildContext context) => PaperBar(
     items: [
-      if (!_sidebar)
-        BarItem(
-          SidebarToggle(onPressed: () => setState(() => _sidebar = true)),
-        ),
+      if (!_sidebar.shown)
+        BarItem.buttons([SidebarToggle(onPressed: _sidebar.toggle)]),
       BarItem(
         SizedBox(
           width: 156,
@@ -200,7 +192,7 @@ class _CatalogueState extends State<Catalogue> {
 
   Widget _foot(BuildContext context) => SizedBox(
     width: 720,
-    child: GlassPane(
+    child: PaperFoot(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
         child: Row(

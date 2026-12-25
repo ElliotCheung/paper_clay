@@ -1,47 +1,43 @@
 # Changelog
 
-## 0.9.0 — 2026-12-25
+## 0.8.0 — 2026-12-25
 
-Every call an app makes today still compiles. Nothing has been removed or renamed. An app that
-changes nothing looks as it did, and on Windows and Linux so does one that turns the glass on.
-
-### Added
-
-- **Liquid Glass for the Mac versions of the apps** (`glass.dart`, imported by name:
-  `import 'package:paper_clay/glass.dart';`). On macOS 26 and later the sidebar, the bar, menus,
-  dialogs, the search and what stands at the foot of a page float over the work on Apple's own
-  glass, tinted with the paper of the theme. Before macOS 26 they are frosted paper, and solid paper
-  where the person asked the system for less transparency.
-  - `Glass.prepare()` and `GlassScope` turn it on, and `PaperClayWindow.adopt(self)` in the Mac
-    runner gives the work the whole window, up under the title bar.
-  - `GlassStage`, `GlassFrame`, `GlassBar` with `BarItem`, and `GlassFoot` are the layout; what they
-    cover is the `padding` of the `MediaQuery` inside them. `GlassScroll` keeps scroll bars clear of
-    it.
-  - `GlassPane` and `FloatBox` are one pane, `MenuButton` and `paperMenu` a menu on one,
-    `WindowHandle` an empty part of the head that moves the window.
-  - `context.glass`, `context.onGlass`, `context.well` and `context.plate` for a widget that stands
-    on paper in one place and on glass in another.
-- The package has a Mac half now (Swift, in `macos/`). It is built for the Mac only: on Windows and
-  Linux nothing native is added to an app.
-- `example/`, a window to look at the glass in, and a check that builds it on a Mac and takes
-  pictures of it.
-
-### Fixed
-
-- On a Mac the button for the sidebar names the key there is: ⌘B, not Ctrl+B.
-
-### For the apps
-
-- **Palimpsest** uses it in its Mac version.
-- The others need nothing until they have one.
-
-## 0.8.0 — 2026-12-24
-
-Every call an app makes today still compiles. Nothing has been removed or renamed. An app that
-changes nothing looks as it did.
+The package has a new shape: one window that every app fills in, and four ways in, by what a file is
+for. Every call an app makes today still compiles. Nothing has been removed or renamed, and an app
+that changes nothing looks as it did. Each moves to the new shape when it wants to.
 
 ### Added
 
+- **Four ways in.** An app wrote up to eight imports at the head of a file, and had to know which
+  library each piece had come in with. Now there is `look.dart` for a painter, `pieces.dart` for a
+  page, `window.dart` for the shell and `assistant.dart` for an assistant's work. Each of the first
+  three holds the one before it. New pieces go there; the older libraries keep the names they have.
+- **The window** (`window.dart`). Four apps had each built the same one.
+  - `PaperApp` is the root: the theme in both kinds of light, the title bar in its colour, and glass
+    where the system has it.
+  - `PaperWindow` is the sidebar and the page, the strip while the sidebar is hidden, the sidebar
+    over the page in a narrow window, the notices before the page, and the keys for all of it.
+    `SidebarState` is for an app that shows and hides the sidebar from elsewhere too.
+  - `PaperPage` is a page of sections under a heading, and `PageScroll` the column it scrolls in.
+  - `PaperFrame`, with a `PaperBar` of `BarItem`s and a `PaperFoot`, is the page about one open
+    thing: its tools at the head, what is picked or suggested at the foot.
+- **Liquid Glass on a Mac.** On macOS 26 and later the sidebar, the bar, menus, dialogs, the search
+  and what stands at the foot of a page float over the work on Apple's own glass, tinted with the
+  paper of the theme. Before macOS 26 they are frosted paper, and solid paper where the person asked
+  the system for less transparency. The window above lays itself out for it, so an app has it with
+  `await Glass.prepare()` in `main` and `PaperClayWindow.adopt(self)` in its Mac runner. On Windows
+  and Linux nothing changes.
+  - `glass.dart` is what it is made of, for an app that draws more of it: `GlassPane` and `FloatBox`
+    for one pane, `MenuButton` and `paperMenu`, `GlassScroll` for scroll bars that keep clear of
+    what floats, `WindowHandle` for an empty part of the head that moves the window.
+  - `context.glass`, `context.onGlass`, `context.well` and `context.plate` are for a widget that
+    stands on paper in one place and on glass in another.
+- **Pieces that two or three apps had each for themselves:** `PaperPrompt` with `showPaperPrompt`,
+  which asks for one line; `ThemeSetting`, the row that chooses the light; `HandSlider`, drawn with
+  `Hand`; and `TileGrid`.
+- `AppKeys`: a key with the command key of the computer (`AppKeys.command`), and its name as that
+  computer writes it (`AppKeys.name`: `Ctrl K`, or `⌘ K` on a Mac). `Kbd` writes it that way by
+  itself.
 - `agent_work.dart`, imported by name (`import 'package:paper_clay/agent_work.dart';`): what an
   assistant hands its owner.
   - `AgentReview` goes through suggested changes one at a time, along the foot of the page they are
@@ -55,17 +51,25 @@ changes nothing looks as it did.
     says carries a warning.
 - `nightSheet` and `nightInk` in `tokens.dart`: a sheet read by night, and the ink on it, for an app
   that turns a page of its own dark in the dark theme. `context.sheet` stays paper in both.
+- The package has a Mac half (Swift, in `macos/`). It is built for the Mac only: on Windows and Linux
+  nothing native is added to an app.
+- `example/`, a window to look at the glass in, and a check that builds it on a Mac and takes
+  pictures of it.
 
 ### Fixed
 
+- On a Mac the button for the sidebar names the key there is: ⌘B, not Ctrl+B.
 - `EvidencePanel` cuts a title that is too long for it, where it ran over its edge, and gives its
   subtitle the room there is.
 
 ### For the apps
 
-- **Palimpsest** uses all of it: PDF pages that go dark, the suggestions on a page, and what an
-  assistant extracts from a file.
-- The others need nothing.
+- **Palimpsest** is on the new window. Its Mac version has the glass; on Windows and Linux it looks
+  as it did.
+- **Folio, Imprint, Platen and Ember** need nothing. When one moves over, its own window, prompt,
+  theme setting, slider and tiles go, and it is ready for a Mac as far as the look goes.
+  - Imprint has a `showMessage` and Platen a `StartupProblem` of its own: where a file takes a way in
+    and that one, `hide` the package's.
 
 ## 0.7.0 — 2026-12-24
 

@@ -1,6 +1,9 @@
 /// Reads the package's public surface out of its source: every public name
 /// in `lib/`, one to a line, as `library  Name` or `library  Name.member`.
 ///
+/// What a library exports from `lib/src/` counts as its own. What it passes on
+/// from another library is listed there: here stands only that it does.
+///
 /// It reads text, not the analyzer's model, so it leans on `dart format`
 /// (which CI enforces): declarations start in column 0, members in column 2.
 library;
@@ -32,6 +35,44 @@ const byName = [
   'surfaces.dart',
   'tokens.dart',
 ];
+
+/// The four ways in, by what a part of an app needs. They hold the libraries
+/// above, and what is new since 0.8.0 is in them alone. They may get more
+/// names in any version (see "Stability").
+const doors = ['assistant.dart', 'look.dart', 'pieces.dart', 'window.dart'];
+
+final _export = RegExp(
+  r"^export\s+'([^']+)'\s*(?:(show|hide)\s+([^;]+))?;",
+  multiLine: true,
+);
+
+/// Every public name of [library], with what it exports.
+List<String> _published(String root, String library) {
+  final source = File('$root/$library').readAsStringSync();
+  final found = <String>{...namesIn(library, source)};
+  for (final export in _export.allMatches(source)) {
+    final path = export.group(1)!, kind = export.group(2);
+    final named = {...?export.group(3)?.split(',').map((name) => name.trim())};
+    if (!path.startsWith('src/')) {
+      if (kind == 'show') {
+        found.addAll(named.map((name) => '$library  $name'));
+      } else {
+        found.add("$library  export '$path';");
+      }
+      continue;
+    }
+    for (final line in namesIn(
+      library,
+      File('$root/$path').readAsStringSync(),
+    )) {
+      final owner = line.split('  ').last.split('.').first;
+      if (kind == null || named.contains(owner) == (kind == 'show')) {
+        found.add(line);
+      }
+    }
+  }
+  return found.toList()..sort();
+}
 
 final _container = RegExp(
   r'^(?:abstract |final |base |sealed |interface )*'
@@ -161,6 +202,6 @@ List<String> namesIn(String library, String source) {
 List<String> publicNames({String root = 'lib'}) => [
   for (final line in File('$root/$barrel').readAsLinesSync())
     if (line.startsWith('export ')) '$barrel  $line',
-  for (final library in [...libraries, ...byName]..sort())
-    ...namesIn(library, File('$root/$library').readAsStringSync()),
+  for (final library in [...libraries, ...byName, ...doors]..sort())
+    ..._published(root, library),
 ];

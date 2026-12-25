@@ -174,6 +174,12 @@ agent_work.dart  FindingTable.most
 agent_work.dart  FindingTable.onSource
 agent_work.dart  FindingTable.rows
 agent_work.dart  FindingTable.sources
+assistant.dart  export 'agent.dart';
+assistant.dart  export 'agent_now.dart';
+assistant.dart  export 'agent_rules.dart';
+assistant.dart  export 'agent_setup.dart';
+assistant.dart  export 'agent_task.dart';
+assistant.dart  export 'agent_work.dart';
 common.dart  ChipTone
 common.dart  ChipTone.accent
 common.dart  ChipTone.bad
@@ -227,6 +233,62 @@ dialogs.dart  PaperConfirm.text
 dialogs.dart  PaperConfirm.title
 dialogs.dart  showFailedStep
 dialogs.dart  showPaperConfirm
+glass.dart  FloatBox
+glass.dart  FloatBox.child
+glass.dart  FloatBox.clipBehavior
+glass.dart  FloatBox.constraints
+glass.dart  FloatBox.margin
+glass.dart  FloatBox.padding
+glass.dart  FloatBox.paper
+glass.dart  FloatBox.radius
+glass.dart  FloatBox.weight
+glass.dart  FloatBox.width
+glass.dart  Glass
+glass.dart  Glass.drag
+glass.dart  Glass.look
+glass.dart  Glass.lookOf
+glass.dart  Glass.prepare
+glass.dart  Glass.zoom
+glass.dart  GlassLook
+glass.dart  GlassLook.bar
+glass.dart  GlassLook.contrast
+glass.dart  GlassLook.floats
+glass.dart  GlassLook.lights
+glass.dart  GlassLook.material
+glass.dart  GlassLook.none
+glass.dart  GlassMaterial
+glass.dart  GlassMaterial.frosted
+glass.dart  GlassMaterial.liquid
+glass.dart  GlassMaterial.none
+glass.dart  GlassMaterial.solid
+glass.dart  GlassPane
+glass.dart  GlassPane.child
+glass.dart  GlassPane.radius
+glass.dart  GlassPane.tint
+glass.dart  GlassPane.weight
+glass.dart  GlassScope
+glass.dart  GlassScope.child
+glass.dart  GlassScope.look
+glass.dart  GlassScroll
+glass.dart  GlassScroll.child
+glass.dart  GlassTokens
+glass.dart  GlassTokens.glass
+glass.dart  GlassTokens.onGlass
+glass.dart  GlassTokens.onGlassBar
+glass.dart  GlassTokens.plate
+glass.dart  GlassTokens.well
+glass.dart  GlassWeight
+glass.dart  GlassWeight.regular
+glass.dart  GlassWeight.thick
+glass.dart  GlassWeight.thin
+glass.dart  MenuButton
+glass.dart  MenuButton.disabled
+glass.dart  MenuButton.items
+glass.dart  MenuButton.onClose
+glass.dart  MenuButton.placement
+glass.dart  MenuButton.title
+glass.dart  WindowHandle
+glass.dart  paperMenu
 icon_font.dart  iconFont
 icon_font.dart  iconFontFamily
 icon_font.dart  iconFontPackage
@@ -360,6 +422,59 @@ lists.dart  SideList.itemBuilder
 lists.dart  SideList.itemCount
 lists.dart  SideList.itemExtent
 lists.dart  SideList.padding
+look.dart  AppKeys
+look.dart  AppKeys.command
+look.dart  AppKeys.name
+look.dart  KitTokens
+look.dart  KitTokens.pageFill
+look.dart  KitTokens.serif
+look.dart  KitTokens.sunken
+look.dart  export 'icon_font.dart';
+look.dart  export 'theme.dart';
+look.dart  export 'tokens.dart';
+pieces.dart  AskBox
+pieces.dart  CountBadge
+pieces.dart  Dot
+pieces.dart  EvidencePanel
+pieces.dart  FloatingBar
+pieces.dart  GlassTokens
+pieces.dart  GlassTokens.glass
+pieces.dart  GlassTokens.onGlass
+pieces.dart  GlassTokens.onGlassBar
+pieces.dart  GlassTokens.plate
+pieces.dart  GlassTokens.well
+pieces.dart  Hand
+pieces.dart  Hand.line
+pieces.dart  Hand.shake
+pieces.dart  Hand.shape
+pieces.dart  HandSlider
+pieces.dart  HandSlider.mark
+pieces.dart  HandSlider.max
+pieces.dart  HandSlider.min
+pieces.dart  HandSlider.onChangeEnd
+pieces.dart  HandSlider.onChanged
+pieces.dart  HandSlider.say
+pieces.dart  HandSlider.value
+pieces.dart  Kbd
+pieces.dart  MenuButton
+pieces.dart  MenuButton.disabled
+pieces.dart  MenuButton.items
+pieces.dart  MenuButton.onClose
+pieces.dart  MenuButton.placement
+pieces.dart  MenuButton.title
+pieces.dart  ResumeRow
+pieces.dart  Segmented
+pieces.dart  SettingRow
+pieces.dart  SplitWithPanel
+pieces.dart  TileGrid
+pieces.dart  TileGrid.children
+pieces.dart  TileGrid.minWidth
+pieces.dart  TileGrid.most
+pieces.dart  export 'common.dart';
+pieces.dart  export 'lists.dart';
+pieces.dart  export 'look.dart';
+pieces.dart  export 'surfaces.dart';
+pieces.dart  paperMenu
 surfaces.dart  ChoiceCard
 surfaces.dart  ChoiceCard.chips
 surfaces.dart  ChoiceCard.icon
@@ -448,6 +563,7 @@ theme.dart  Tokens.warnSoft
 theme.dart  buildTheme
 theme.dart  chromeColor
 theme.dart  clay
+theme.dart  export 'icon_font.dart';
 tokens.dart  TextTokens
 tokens.dart  TextTokens.fine
 tokens.dart  TextTokens.micro
@@ -463,6 +579,80 @@ tokens.dart  scrimDeep
 tokens.dart  sheetInk
 tokens.dart  sheetInk2
 tokens.dart  sheetShadow
+window.dart  BarItem
+window.dart  BarItem.buttons
+window.dart  BarItem.child
+window.dart  BarItem.fills
+window.dart  BarItem.pane
+window.dart  BarItem.tint
+window.dart  BarItem.title
+window.dart  BarItem.words
+window.dart  PageScroll
+window.dart  PageScroll.child
+window.dart  PageScroll.padding
+window.dart  PaperApp
+window.dart  PaperApp.channel
+window.dart  PaperApp.home
+window.dart  PaperApp.look
+window.dart  PaperApp.themeMode
+window.dart  PaperApp.title
+window.dart  PaperBar
+window.dart  PaperBar.height
+window.dart  PaperBar.items
+window.dart  PaperFoot
+window.dart  PaperFoot.child
+window.dart  PaperFrame
+window.dart  PaperFrame.bar
+window.dart  PaperFrame.child
+window.dart  PaperFrame.foot
+window.dart  PaperFrame.ground
+window.dart  PaperFrame.head
+window.dart  PaperFrame.notice
+window.dart  PaperFrame.under
+window.dart  PaperPage
+window.dart  PaperPage.actions
+window.dart  PaperPage.beside
+window.dart  PaperPage.children
+window.dart  PaperPage.lead
+window.dart  PaperPage.name
+window.dart  PaperPage.title
+window.dart  PaperPrompt
+window.dart  PaperPrompt.action
+window.dart  PaperPrompt.help
+window.dart  PaperPrompt.initial
+window.dart  PaperPrompt.label
+window.dart  PaperPrompt.maxLines
+window.dart  PaperPrompt.secret
+window.dart  PaperPrompt.title
+window.dart  PaperWindow
+window.dart  PaperWindow.actions
+window.dart  PaperWindow.edge
+window.dart  PaperWindow.framed
+window.dart  PaperWindow.narrow
+window.dart  PaperWindow.notices
+window.dart  PaperWindow.onSearch
+window.dart  PaperWindow.onSettings
+window.dart  PaperWindow.page
+window.dart  PaperWindow.shortcuts
+window.dart  PaperWindow.sidebar
+window.dart  PaperWindow.state
+window.dart  PaperWindow.title
+window.dart  PaperWindow.veil
+window.dart  SidebarState
+window.dart  SidebarState.putAway
+window.dart  SidebarState.shown
+window.dart  SidebarState.toggle
+window.dart  ThemeSetting
+window.dart  ThemeSetting.description
+window.dart  ThemeSetting.last
+window.dart  ThemeSetting.onChanged
+window.dart  ThemeSetting.value
+window.dart  export 'dialogs.dart';
+window.dart  export 'glass.dart';
+window.dart  export 'kit.dart';
+window.dart  export 'pieces.dart';
+window.dart  export 'window_frame.dart';
+window.dart  showPaperPrompt
 window_frame.dart  WindowFrame
 window_frame.dart  WindowFrame.connect
 window_frame.dart  WindowFrame.setDark

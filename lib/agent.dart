@@ -36,8 +36,8 @@ import 'package:fluent_ui/fluent_ui.dart';
 
 import 'agent_task.dart';
 import 'common.dart';
-import 'glass.dart';
 import 'src/agent_ink.dart';
+import 'src/glass/glass.dart';
 import 'theme.dart';
 
 /// The glyph that was the mark of an assistant until 0.4.1 (Phosphor's

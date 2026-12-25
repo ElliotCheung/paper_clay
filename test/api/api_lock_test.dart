@@ -16,32 +16,34 @@
 import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:paper_clay/agent.dart';
 import 'package:paper_clay/agent.dart' as agent;
-import 'package:paper_clay/agent_now.dart';
+import 'package:paper_clay/agent.dart';
 import 'package:paper_clay/agent_now.dart' as agent_now;
-import 'package:paper_clay/agent_rules.dart';
+import 'package:paper_clay/agent_now.dart';
 import 'package:paper_clay/agent_rules.dart' as agent_rules;
-import 'package:paper_clay/agent_setup.dart';
+import 'package:paper_clay/agent_rules.dart';
 import 'package:paper_clay/agent_setup.dart' as agent_setup;
-import 'package:paper_clay/agent_task.dart';
+import 'package:paper_clay/agent_setup.dart';
 import 'package:paper_clay/agent_task.dart' as agent_task;
+import 'package:paper_clay/agent_task.dart';
 import 'package:paper_clay/agent_work.dart' as agent_work;
 import 'package:paper_clay/common.dart' as common;
-import 'package:paper_clay/dialogs.dart';
 import 'package:paper_clay/dialogs.dart' as dialogs;
-import 'package:paper_clay/glass.dart' show GlassTokens;
+import 'package:paper_clay/dialogs.dart';
 import 'package:paper_clay/glass.dart' as glass;
+import 'package:paper_clay/glass.dart' show GlassTokens;
 import 'package:paper_clay/icon_font.dart' as icon_font;
 import 'package:paper_clay/kit.dart' as kit;
-import 'package:paper_clay/lists.dart';
 import 'package:paper_clay/lists.dart' as lists;
+import 'package:paper_clay/lists.dart';
 import 'package:paper_clay/paper_clay.dart';
-import 'package:paper_clay/surfaces.dart';
+import 'package:paper_clay/pieces.dart' as pieces;
 import 'package:paper_clay/surfaces.dart' as surfaces;
+import 'package:paper_clay/surfaces.dart';
 import 'package:paper_clay/theme.dart' as theme;
-import 'package:paper_clay/tokens.dart';
 import 'package:paper_clay/tokens.dart' as tokens;
+import 'package:paper_clay/tokens.dart';
+import 'package:paper_clay/window.dart' as window;
 import 'package:paper_clay/window_frame.dart' as window_frame;
 
 import '../support/app.dart';
@@ -977,7 +979,7 @@ void main() {
     expect(plain.cornerMark, isTrue);
   });
 
-  // ---- 0.8.0: agent_work.dart by name, and the sheet by night -------------
+  // ---- 0.8.0: the window, glass, agent_work.dart and the sheet by night ----
 
   test('what 0.8.0 added is called like this', () {
     void on(int row) {}
@@ -1020,9 +1022,7 @@ void main() {
     const <Color>[tokens.nightSheet, tokens.nightInk];
   });
 
-  // ---- 0.9.0: glass.dart, which an app imports by name -------------------
-
-  test('what 0.9.0 added is called like this', () {
+  test('the glass of 0.8.0 is called like this', () {
     // Every material and weight is one an app may name.
     expect(glass.GlassMaterial.values.map((m) => m.name), [
       'none',
@@ -1048,21 +1048,21 @@ void main() {
     expect(system.value, glass.GlassLook.none);
     // Named, not called: they talk to a Mac.
     const Future<void> Function() prepare = glass.Glass.prepare;
-    const List<void Function()> window = [glass.Glass.drag, glass.Glass.zoom];
-    expect([prepare, ...window], hasLength(3));
+    const List<void Function()> moves = [glass.Glass.drag, glass.Glass.zoom];
+    expect([prepare, ...moves], hasLength(3));
 
-    final widgets = <Widget>[
-      const glass.GlassScope(child: _box),
-      const glass.GlassScope(look: look, child: _box),
-      const glass.GlassPane(child: _box),
-      const glass.GlassPane(
+    const widgets = <Widget>[
+      glass.GlassScope(child: _box),
+      glass.GlassScope(look: look, child: _box),
+      glass.GlassPane(child: _box),
+      glass.GlassPane(
         radius: 12,
         weight: glass.GlassWeight.thin,
         tint: Color(0x00000000),
         child: _box,
       ),
-      const glass.FloatBox(paper: BoxDecoration(), child: _box),
-      const glass.FloatBox(
+      glass.FloatBox(paper: BoxDecoration(), child: _box),
+      glass.FloatBox(
         paper: BoxDecoration(),
         radius: 12,
         weight: glass.GlassWeight.regular,
@@ -1073,27 +1073,10 @@ void main() {
         clipBehavior: Clip.antiAlias,
         child: _box,
       ),
-      const glass.GlassBar(
-        items: [
-          glass.BarItem(_box),
-          glass.BarItem(_box, tint: Color(0xff000000)),
-          glass.BarItem.words(_box),
-        ],
-      ),
-      const glass.WindowHandle(),
-      const glass.GlassStage(sidebar: null, width: 200, child: _box),
-      const glass.GlassFrame(child: _box),
-      const glass.GlassFrame(
-        bar: _box,
-        under: _box,
-        foot: _box,
-        ground: Color(0xff000000),
-        child: _box,
-      ),
-      const glass.GlassScroll(child: _box),
-      const glass.GlassFoot(child: _box),
-      const glass.MenuButton(title: _box, items: []),
-      const glass.MenuButton(
+      glass.WindowHandle(),
+      glass.GlassScroll(child: _box),
+      glass.MenuButton(title: _box, items: []),
+      glass.MenuButton(
         title: _box,
         items: [],
         disabled: true,
@@ -1101,12 +1084,10 @@ void main() {
         onClose: _nothing,
       ),
     ];
-    expect(widgets, hasLength(15));
+    expect(widgets, hasLength(10));
     const Widget Function(BuildContext, List<MenuFlyoutItemBase>) menu =
         glass.paperMenu;
     expect(menu, isNotNull);
-    const double head = glass.GlassFrame.head;
-    expect(head + glass.GlassBar.height + glass.GlassBar.gap, 96);
     glass.GlassLook of(BuildContext context) => context.glass;
     List<bool> on(BuildContext context) => [
       context.onGlass,
@@ -1114,5 +1095,136 @@ void main() {
     ];
     List<Color> fills(BuildContext context) => [context.well, context.plate];
     expect([of, on, fills], hasLength(3));
+  });
+
+  test('the window of 0.8.0 is called like this', () {
+    Widget sidebar(BuildContext context, VoidCallback hide) => _box;
+    void theme(ThemeMode mode) {}
+    void number(int value) {}
+    String say(int value) => '$value';
+    final window.SidebarState state = window.SidebarState();
+    window.SidebarState(open: false)
+      ..shown = true
+      ..toggle()
+      ..putAway()
+      ..dispose();
+    final bool shown = state.shown;
+    expect(shown, isTrue);
+    final Widget row = window.ThemeSetting(
+      value: ThemeMode.dark,
+      onChanged: theme,
+    );
+    final widgets = <Widget>[
+      const window.PaperApp(title: 'title', home: _box),
+      const window.PaperApp(
+        title: 'title',
+        channel: 'app/window',
+        themeMode: ThemeMode.dark,
+        look: glass.GlassLook.none,
+        home: _box,
+      ),
+      window.PaperWindow(sidebar: sidebar, page: _box),
+      window.PaperWindow(
+        sidebar: sidebar,
+        state: state,
+        title: 'title',
+        actions: const [_box],
+        notices: const [_box],
+        page: _box,
+        framed: true,
+        edge: true,
+        narrow: 800,
+        veil: const Color(0x00000000),
+        shortcuts: const {SingleActivator(LogicalKeyboardKey.f1): _nothing},
+        onSearch: _nothing,
+        onSettings: _nothing,
+      ),
+      const window.PaperFrame(child: _box),
+      const window.PaperFrame(
+        bar: _box,
+        notice: _box,
+        under: _box,
+        foot: _box,
+        ground: Color(0xff000000),
+        child: _box,
+      ),
+      window.PaperBar(
+        items: [
+          const window.BarItem(_box),
+          const window.BarItem(_box, tint: Color(0xff000000)),
+          const window.BarItem.words(_box),
+          window.BarItem.title('title'),
+          window.BarItem.buttons(const [_box]),
+        ],
+      ),
+      const window.PaperFoot(child: _box),
+      const window.PaperPage(children: [_box]),
+      const window.PaperPage(
+        title: 'title',
+        lead: 'lead',
+        actions: [_box],
+        beside: 600,
+        name: 'name',
+        children: [_box],
+      ),
+      const window.PageScroll(child: _box),
+      const window.PageScroll(padding: EdgeInsets.zero, child: _box),
+      const window.PaperPrompt(title: 'title', label: 'label'),
+      const window.PaperPrompt(
+        title: 'title',
+        label: 'label',
+        initial: 'initial',
+        action: 'action',
+        help: 'help',
+        maxLines: 3,
+        secret: false,
+      ),
+      row,
+      window.ThemeSetting(
+        value: ThemeMode.system,
+        onChanged: theme,
+        description: 'description',
+        last: true,
+      ),
+      pieces.HandSlider(value: 1, min: 0, max: 2, onChanged: number),
+      pieces.HandSlider(
+        value: 1,
+        min: 0,
+        max: 2,
+        mark: 1,
+        onChanged: number,
+        onChangeEnd: number,
+        say: say,
+      ),
+      const pieces.TileGrid(children: [_box]),
+      const pieces.TileGrid(minWidth: 100, most: 3, children: [_box]),
+    ];
+    expect(widgets, hasLength(20));
+    Future<String?> prompt(BuildContext context) => window.showPaperPrompt(
+      context,
+      title: 'title',
+      label: 'label',
+      initial: 'initial',
+      action: 'action',
+      help: 'help',
+      maxLines: 1,
+      secret: true,
+    );
+    expect(prompt, isNotNull);
+    const double head = window.PaperFrame.head;
+    expect(head + window.PaperBar.height + window.PaperBar.gap, 96);
+    final SingleActivator key = pieces.AppKeys.command(
+      LogicalKeyboardKey.keyK,
+      shift: true,
+      alt: true,
+    );
+    expect(key.shift && key.alt, isTrue);
+    final String cap = pieces.AppKeys.name('F1');
+    final bool mac = pieces.AppKeys.mac;
+    expect((cap, mac), ('F1', false));
+    final Path line = pieces.Hand(1, 1).line(Path(), 2, from: .5, taper: .2);
+    final Path shape = pieces.Hand(1, 1).shape(Path());
+    expect([line, shape], hasLength(2));
+    state.dispose();
   });
 }

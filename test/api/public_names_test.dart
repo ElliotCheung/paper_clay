@@ -13,9 +13,9 @@
 //   names_0.6.2.txt  the same for 0.6.2, which added agent_setup.dart.
 //   names_0.7.txt  the same for 0.7.0, which added the corners of a card to
 //                  AgentTouched.
-//   names_0.8.txt  the same for 0.8.0, which added agent_work.dart and the
-//                  sheet by night.
-//   names_0.9.txt  the same for 0.9.0, which added glass.dart.
+//   names_0.8.txt  the same for 0.8.0, which added the four ways in (look,
+//                  pieces, window, assistant), agent_work.dart, glass.dart
+//                  and the sheet by night.
 //   names.txt      what the package publishes today. A new name fails until
 //                  this file is regenerated, so nothing is added by accident:
 //
@@ -118,7 +118,6 @@ typedef Pick = void Function(int);
       'test/api/names_0.6.2.txt',
       'test/api/names_0.7.txt',
       'test/api/names_0.8.txt',
-      'test/api/names_0.9.txt',
     ]);
   });
 
@@ -169,10 +168,24 @@ typedef Pick = void Function(int);
 
   test('the barrel exports the five libraries and nothing else', () {
     // An app may declare a widget of its own with any name. A new export
-    // here could collide with it, so new libraries are imported on purpose.
+    // here could collide with it, so what is new is in the four ways in.
     expect(now.where((name) => name.startsWith('$barrel  ')), [
       for (final library in libraries) "$barrel  export '$library';",
     ]);
+  });
+
+  test('the four ways in hold every library between them', () {
+    final held = {
+      for (final name in now)
+        if (doors.any((door) => name.startsWith("$door  export '")))
+          name.split("'")[1],
+    };
+    // The plain look is in each of the three that draw.
+    expect(held, containsAll(['look.dart', 'pieces.dart', 'kit.dart']));
+    expect(
+      [...libraries, ...byName].where((library) => !held.contains(library)),
+      isEmpty,
+    );
   });
 }
 

@@ -1,15 +1,28 @@
 # paper_clay
 
-The paper-and-clay design language shared by **Imprint**, **Folio**, **Platen** and **Ember**: warm paper
-surfaces, near-black warm ink, one clay accent, serif headings over a plain sans body, hairline
-borders instead of bevels and shadows. Built on [fluent_ui](https://pub.dev/packages/fluent_ui)
-4.17.0 for Windows.
+The paper-and-clay design language shared by **Imprint**, **Folio**, **Platen**, **Ember** and
+**Palimpsest**: warm paper surfaces, near-black warm ink, one clay accent, serif headings over a
+plain sans body, hairline borders instead of bevels and shadows. Built on
+[fluent_ui](https://pub.dev/packages/fluent_ui) 4.17.0, for Windows, Linux and macOS.
 
 It is maintained here once. Each app depends on this package instead of keeping its own copy.
 Since 0.2.0 its public API is frozen: see [Stability](#stability-and-how-it-grows). An app looks
 here before it builds a widget of its own: see [paper_clay first](#paper_clay-first).
 
 ## What is in it
+
+Four ways in, by what a file of an app is for. Each holds the ones before it but the last, so a file
+takes one import, or two where an assistant's work is shown.
+
+| Import | For | What is in it |
+| --- | --- | --- |
+| `look.dart` | a painter, a picture, a list of icons | The theme and its ink, the colours, the type, `Metrics`, the icon font, and `AppKeys`, which writes a key the way the computer does: `Ctrl K`, or `⌘ K` on a Mac |
+| `pieces.dart` | a page, a widget | Rows, chips, cards, notices, fields, `Segmented`, `Meter`, `HandSlider`, `TileGrid`, `MenuButton`, a long list |
+| `window.dart` | the shell and what it opens | `PaperApp`, `PaperWindow` and `PaperPage`; the sidebar; the bar over a page (`PaperFrame`, `PaperBar`, `PaperFoot`); the search, the settings, questions, prompts and messages; Liquid Glass on a Mac |
+| `assistant.dart` | whatever shows an assistant's work | Who is there and what it is on, what it did, suggests, asks and hands over, and how it is set up |
+
+They came with 0.8.0. The libraries they are made of are below. All of them stay, with the names
+they have, so an app that imports those moves over when it wants to, a file at a time or not at all.
 
 | Library | Contents |
 | --- | --- |
@@ -28,7 +41,7 @@ here before it builds a widget of its own: see [paper_clay first](#paper_clay-fi
 | `tokens.dart` | Since 0.5.0, and imported by name. The colours and text sizes the apps had written out as numbers: `noColor`, the veils `scrim` and `scrimDeep`, the shadows `sheetShadow` and `liftShadow`, `sheetInk` and `sheetInk2` for what is written on `context.sheet`, and `context.micro`, `context.fine`, `context.small`, `context.prominent` and `context.reading`. See [Text size, contrast and long lists](#text-size-contrast-and-long-lists). |
 | `lists.dart` | Since 0.5.0, and imported by name. `SideList`: the rows of a long sidebar, built as they scroll into view. |
 | `dialogs.dart` | Since 0.6.1, and imported by name. One way to ask and one way to say that a step failed: `PaperConfirm` with `showPaperConfirm`, and `showFailedStep`. See [Questions and failures](#questions-and-failures). |
-| `glass.dart` | Since 0.9.0, and imported by name. Liquid Glass for the apps that run on a Mac: `Glass.prepare` and `GlassScope`, which turn it on; `GlassStage`, `GlassFrame`, `GlassBar` and `GlassFoot`, the layout in which the work fills the window and the controls float over it; `GlassPane` and `FloatBox` for one pane; `MenuButton` and `paperMenu`. See [Glass on a Mac](#glass-on-a-mac). |
+| `glass.dart` | Since 0.8.0, and imported by name. What glass is made of, for an app that draws more of it than the window does: `Glass`, `GlassScope` and `GlassLook`, `GlassPane` and `FloatBox` for one pane, `GlassScroll`, `WindowHandle`, `MenuButton` and `paperMenu`. See [Glass on a Mac](#glass-on-a-mac). |
 | `surfaces.dart` | Since 0.4.0, and imported by name. The quiet surfaces the apps had each drawn for themselves: `StatusChip`, `SectionTitle`, `Notice`, `Meter`, `ChoiceCard`, `PaperDialog` with `dialogScrim`, `fieldBox` and `fieldEdge` for a hairline text field, and `StartupProblem`. See [Shared surfaces](#shared-surfaces) and [Voice](#voice). |
 
 ## Using it in an app
@@ -40,7 +53,7 @@ here before it builds a widget of its own: see [paper_clay first](#paper_clay-fi
      paper_clay:
        git:
          url: https://github.com/ElliotCheung/paper_clay.git
-         ref: v0.4.1          # a tag, so an app moves to a new look on purpose
+         ref: v0.8.0          # a tag, so an app moves to a new look on purpose
    ```
 
    For local work on the package and an app together, use a path instead:
@@ -65,19 +78,52 @@ here before it builds a widget of its own: see [paper_clay first](#paper_clay-fi
    shaking both resolve it that way). Keep every `IconData` const, so a release build keeps only the
    glyphs that are used.
 
-3. **Window frame.** Wrap the app as before and name the channel its Windows runner listens on:
+3. **The window.** `PaperApp` is the root, and `PaperWindow` the window in it. The app says what is
+   in them:
 
    ```dart
-   WindowFrameTheme(channel: 'imprint/window', child: child)
+   import 'package:paper_clay/window.dart';
+
+   Future<void> main() async {
+     WidgetsFlutterBinding.ensureInitialized();
+     await Glass.prepare(); // does nothing but on a Mac
+     runApp(PaperApp(title: 'Ember', channel: 'ember/window', home: const Shell()));
+   }
+
+   PaperWindow(
+     sidebar: (context, hide) => AppSidebar(name: 'Ember', onCollapse: hide, …),
+     title: 'Cooling',
+     onSearch: _search,
+     onSettings: _settings,
+     edge: true,
+     page: PaperPage(title: 'Cooling', lead: 'Two fans, both quiet', children: […]),
+   )
    ```
 
-   The runner answers `setDark` (a bool) by tinting the title bar. That native code stays in each
-   app's `windows/runner`.
+   `channel` is the one the app's Windows runner listens on. It answers `setDark` (a bool) by
+   tinting the title bar; that native code stays in each app's `windows/runner`.
 
-4. **Imports.** Import `package:paper_clay/paper_clay.dart`, or one library at a time. An app that
-   already has `ui/theme.dart`, `ui/widgets/kit.dart` and so on can keep those files as one-line
-   re-exports (`export 'package:paper_clay/theme.dart';`), so its own imports don't change. Keep the
-   re-exports one-to-one: `kit.dart` has a `showMessage`, and an app may have its own.
+4. **Imports.** One of the [four](#what-is-in-it), by what the file is for. An app that has
+   `ui/theme.dart`, `ui/widgets/kit.dart` and so on as one-line re-exports can keep them.
+
+## The window
+
+Four of the apps had each built the same window, a hundred and thirty lines of it, and it had to be
+built again for a Mac. Now it is here, and each app fills it in.
+
+| What the app gives | What the window does with it |
+| --- | --- |
+| `sidebar` | Stands beside the page, on a pane of glass on a Mac. Below `narrow` (900) it lies over the page and goes with Esc or a click beside it; `narrow: 0` keeps it beside the page always. `Ctrl B` hides and shows it |
+| `title`, `actions` | A strip over the page while the sidebar is hidden, with the button that brings it back and the search. Without a title, the button alone in the corner |
+| `notices` | What has to be read before the page, and stays: a demo, a step that did not finish |
+| `page` | A `PaperPage` (a heading, a line under it, sections in a centred column) or anything else |
+| `framed: true` | The page is a `PaperFrame`, with a bar and a foot of its own |
+| `state` | A `SidebarState`, for an app whose menu or search shows the sidebar too |
+| `onSearch`, `onSettings`, `shortcuts` | Keys that work anywhere in it, a Mac's Command where that is the key |
+
+A page about one open thing, a document or a scan, has a bar with its tools: that is `PaperFrame`,
+with `bar` (a `PaperBar` of `BarItem`s), `under` it, `foot` and the work itself as `child`. On paper
+these are strips, one under the other. On a Mac the work fills the window and they float over it.
 
 ## Assistant work
 
@@ -290,16 +336,7 @@ On macOS 26 and later an app can stand on Apple's Liquid Glass. The glass is the
 Apple's apps do, and it follows Reduce Transparency and Increase Contrast by itself. It is still
 paper_clay: the glass is tinted with the paper of the theme, so ink keeps its contrast.
 
-```dart
-import 'package:paper_clay/glass.dart';
-
-Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  await Glass.prepare();
-  runApp(GlassScope(child: MyApp()));
-}
-```
-
+An app on `PaperApp` and `PaperWindow` has it by itself. It needs `await Glass.prepare();` in `main`,
 and in `macos/Runner/MainFlutterWindow.swift`, so the work runs up under the title bar and the
 window's three buttons stand on the sidebar:
 
@@ -314,28 +351,18 @@ PaperClayWindow.adopt(self)
 | macOS 26 and later, built with Xcode 26 or later | Liquid Glass |
 | macOS 12 to 15 | frosted paper, blurred by Flutter |
 | the same with Reduce Transparency | solid paper with a hairline |
-| Windows and Linux, or an app without a `GlassScope` | nothing: the layout and the look of 0.8.0 |
+| Windows and Linux, or an app without a `GlassScope` | nothing: strips and panels on paper |
 
-`context.glass.floats` says whether anything does. An app lays itself out for both:
+`context.glass.floats` says whether anything does. How much of the work the sidebar, the head and the
+foot cover is `MediaQuery.paddingOf(context)` inside it, as with a phone's notch. Give a list that
+padding, and its first line starts clear of the glass and scrolls under it; put a `GlassScroll`
+round it, and its scroll bar keeps clear too.
 
-```dart
-GlassStage(
-  sidebar: open ? AppSidebar(…) : null,
-  width: sidebarWidth,
-  child: context.glass.floats
-      ? GlassFrame(bar: GlassBar(items: […]), foot: GlassFoot(child: …), child: pages)
-      : Column(children: [bar, Expanded(child: pages), foot]),
-)
-```
-
-How much of the work the sidebar, the head and the foot cover is `MediaQuery.paddingOf(context)`
-inside it, as with a phone's notch. Give a list that padding, and its first line starts clear of the
-glass and scrolls under it; put a `GlassScroll` round it, and its scroll bar keeps clear too.
-
-A page that is one `SingleChildScrollView` has it simpler: a `SafeArea` round it and
-`clipBehavior: Clip.none`. It then ends where the glass begins and still goes on under it, and a
-place it is told to show (`Scrollable.ensureVisible`) is never under the head. What the keyboard
-moves to in a `GlassFrame` is brought clear by itself.
+A page that is one column has it simpler, in a `PageScroll`, which `PaperPage` is built on. It ends
+where the glass begins and still goes on under it, and a place it is told to show
+(`Scrollable.ensureVisible`) is never under the head. What the keyboard moves to in a `PaperFrame` is
+brought clear by itself. `PaperWindow(edge: true)` says that the page does one of these; any other
+page is kept below the head whole.
 
 **Where glass goes, and where it does not:**
 
@@ -343,14 +370,14 @@ moves to in a `GlassFrame` is brought clear by itself.
   Never on the work: a page, a list, a card on a page stays paper.
 - Never glass on glass. What stands on a pane has no surface of its own: `context.well` is a step
   down and `context.plate` a step up, on paper and on glass alike.
-- In a `GlassBar`, one pane for what belongs together. Words that only say something stand between
+- In a `PaperBar`, one pane for what belongs together. Words that only say something stand between
   the panes, without one (`BarItem.words`). One button at most has a `tint`: the one that matters.
 - A bar's empty part moves the window, and a double click on it does what the person chose for title
   bars. `WindowHandle` is that part, for a head of your own.
 
 Glass can be judged on a Mac only. `.github/workflows/mac.yml` builds `example/` on one and takes
 pictures of it in each of its states (`tool/mac_pictures.sh`). A widget test gives the look by hand:
-`GlassScope(look: GlassLook(GlassMaterial.frosted), child: …)`.
+`PaperApp(look: GlassLook(GlassMaterial.frosted), …)`, or a `GlassScope` with the same `look`.
 
 ## Text size, contrast and long lists
 
@@ -423,8 +450,8 @@ app, for every label, message, empty page and dialog.
 
 ## paper_clay first
 
-An app builds on this package before it builds anything of its own. For anyone working on Imprint,
-Folio, Platen or Ember, a person or an assistant:
+An app builds on this package before it builds anything of its own. For anyone working on one of the
+apps, a person or an assistant:
 
 1. **Look here first.** Before writing a widget, a colour, a gap, a text style, a dialog or a
    message surface, look for it in the tables above. If it is here, use it as it is.
@@ -434,33 +461,33 @@ Folio, Platen or Ember, a person or an assistant:
    from `context.body`, `context.caption`, `context.serif(…)` and the rest. A hex colour or a bare
    `fontSize` in an app is a sign something is missing here.
 4. **New and only one app needs it:** build it in the app from these tokens, and keep it there.
-5. **The second app needs it:** move it here, in a library imported by name, with tests and a line
-   in the changelog, then delete both copies. That is how `surfaces.dart` came about.
+5. **The second app needs it:** move it here, with tests and a line in the changelog, then delete both
+   copies. That is how the window, the prompt and the slider came here.
 6. **Assistant work** is shown with `agent.dart`, and words follow [Voice](#voice).
 7. **Move on purpose.** An app pins a tag. It moves to a new one in a change of its own, and lets
    `flutter pub get` write the lock file.
 
 ## What stays in each app
 
-- The app shell (`shell.dart`) and its pages.
-- Dialogs tied to the app's session (`humanDialog`, `showConfirm`, `showTextPrompt`), built on
-  `PaperConfirm` and `PaperDialog`.
+- What is in its window (`shell.dart`): the rows of the sidebar, what the search finds, its pages.
+- The function that shows a dialog tied to the app's session (`humanDialog`), with `PaperConfirm`,
+  `PaperPrompt` or `PaperDialog` in it.
 - The app's icon names (`AppIcons`) and the app icon (`tool/draw_icon.dart`, `images/mark.png`).
 - Widgets only one app uses, and ones that have drifted (below).
 - The native window channel in `windows/runner`.
 
 ## Candidates to unify next
 
-`StatusChip`, `SectionTitle`, `Notice`, `Meter`, `ChoiceCard`, the paper dialog and the start-up
-page came in with 0.4.0. These are still each app's own, and come the same way when a second app
-needs them:
+The window, the prompt for one line, the theme setting, the slider and the grid of tiles came in with
+0.8.0. These are still each app's own, and come the same way when a second app needs them:
 
 | Widget | Where it stands |
 | --- | --- |
-| `SelectorBar` | Imprint: a filled tab. Folio: an underline. `Segmented` in `kit.dart` already covers a short choice; one of the two looks has to win first. |
-| Text prompt | Folio's `_TextPrompt`, Platen's `_Prompt`, Imprint's `showTextPrompt`: three small dialogs that ask for one line. A `showTextPrompt` on `PaperDialog` would fit all three. |
+| The panel of an assistant | Folio's and Palimpsest's `ui/assistant.dart` are the same but for the words. The first to come, once a third app has one: then it is plain what differs. |
+| How settings are kept | Four apps write a file of settings in nearly the same way. It draws nothing, so it may belong in a package of its own. |
+| `SelectorBar` | Imprint: a filled tab. Folio: an underline. `Segmented` already covers a short choice; one of the two looks has to win first. |
 | Imprint's `Fold`, `Happens`, `QuestionCard`, `FootBar`, `ReadingPage`, `LinkAction` | Only in Imprint so far. |
-| Ember's `Stat`, `Sparkline`, `TileGrid`, `PageFrame` | Only in Ember so far. |
+| Ember's `Stat`, `Sparkline` | Only in Ember so far. |
 
 ## Stability and how it grows
 
@@ -472,11 +499,12 @@ package is young, not that its API is loose: it promises more than
 called. A library added later is frozen the same way from the version that adds it: `agent.dart`
 from 0.3.0, `surfaces.dart` from 0.4.0, `agent_rules.dart` from 0.4.1, `tokens.dart` and
 `lists.dart` from 0.5.0, `agent_now.dart` and `agent_task.dart` from 0.6.0,
-`dialogs.dart` from 0.6.1, `glass.dart` from 0.9.0.
+`dialogs.dart` from 0.6.1, `agent_work.dart`, `glass.dart` and the four ways in from 0.8.0.
 
 - No widget, function, constant, token or enum value is removed or renamed.
 - No argument is removed, renamed, made required, or given a narrower type.
-- `paper_clay.dart` exports the five libraries above and nothing else.
+- `paper_clay.dart` exports the five libraries above and nothing else, and none of the libraries that
+  were there before 0.8.0 gains a name.
 - The values in `ChipTone` are final. Apps switch on every one of them, so a new tone would break
   their builds. The same holds for `AgentWork` and `AgentPresence`. `AgentTask` is the exception, and
   says so: an app names the kind of work and never switches over all of them, so a new kind of work
@@ -486,11 +514,10 @@ from 0.3.0, `surfaces.dart` from 0.4.0, `agent_rules.dart` from 0.4.1, `tokens.d
 
 1. **A new optional argument** on something that exists, with a default that keeps today's
    behaviour. `AskBox(maxLines: 6)` came this way.
-2. **A new library** for new widgets and tokens, as `agent.dart`, `surfaces.dart` and
-   `agent_rules.dart` were. An app
-   imports it on purpose. It is not added to `paper_clay.dart`, because an app may still have a
-   widget of its own by the same name (`StatusChip`, `Notice`, `SectionTitle`), and a name that
-   arrived through the barrel would collide with it.
+2. **A new name** in one of the four ways in, which is where new widgets and tokens go. An app that
+   takes those has agreed to that: if it has a widget of its own by the same name, its own wins
+   where it is declared, and an import can `hide` the other. The older libraries keep to the names
+   they have, so nothing collides in an app that takes those.
 3. **Inside.** How a widget is built can change, and code can move to `lib/src/`, as long as the
    calls above keep working and the look stays what the changelog says it is.
 
@@ -502,7 +529,7 @@ and stays until 1.0.
 | Change | Version |
 | --- | --- |
 | A fix, with no change an app has to answer | patch: 0.2.x |
-| A new optional argument, a new library, or a change of look worth describing | minor: 0.3.0, 0.4.0, … |
+| A new optional argument, a new name, or a change of look worth describing | minor: 0.3.0, 0.4.0, … |
 | Anything on the frozen list | not before 1.0.0, and then only on purpose, listed in the changelog |
 
 **What holds it.** Two tests in `test/api/` fail when the promise is broken, so it does not rest on
@@ -511,7 +538,7 @@ memory:
 - `api_lock_test.dart` calls every widget and function the way 0.2.0 allowed, once with the fewest
   arguments and once with all of them. It has to keep compiling, unchanged.
 - `public_names_test.dart` compares the package with lists of names. `names_0.2.txt` is what 0.2.0
-  published, `names_0.3.txt` what 0.3.0 did, and so on to `names_0.7.txt`. They are never edited: a
+  published, `names_0.3.txt` what 0.3.0 did, and so on to `names_0.8.txt`. They are never edited: a
   missing name fails.
   `names.txt` is what is published today: a new name fails until the list is regenerated, so nothing
   is added by accident.

@@ -8,7 +8,8 @@ on:
     paths:
       - 'macos/**'
       - 'example/**'
-      - 'lib/glass.dart'
+      - 'lib/src/glass/**'
+      - 'lib/src/window/**'
       - 'tool/mac_*'
       - '.github/workflows/mac.yml'
   workflow_dispatch:

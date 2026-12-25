@@ -4,10 +4,9 @@
 import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:paper_clay/agent.dart';
-import 'package:paper_clay/glass.dart';
-import 'package:paper_clay/paper_clay.dart';
-import 'package:paper_clay/surfaces.dart';
+import 'package:paper_clay/assistant.dart';
+import 'package:paper_clay/src/glass/frame.dart' show GlassStage;
+import 'package:paper_clay/window.dart';
 
 const _frosted = GlassLook(GlassMaterial.frosted, bar: 52, lights: 76);
 
@@ -109,7 +108,7 @@ void main() {
             child: Column(
               children: [
                 const FloatBox(paper: paper, child: Text('a card')),
-                const GlassFoot(child: Text('the foot')),
+                const PaperFoot(child: Text('the foot')),
                 MenuButton(
                   title: const Text('Add'),
                   items: [
@@ -186,8 +185,8 @@ void main() {
     ) async {
       late EdgeInsets covered;
       Widget frame({Widget? foot}) => _app(
-        GlassFrame(
-          bar: GlassBar(
+        PaperFrame(
+          bar: PaperBar(
             items: [
               BarItem(Button(onPressed: () {}, child: const Text('Add'))),
             ],
@@ -208,9 +207,9 @@ void main() {
         Offset.zero & const Size(800, 600),
       );
       // Without a sidebar the bar begins beside the window's buttons.
-      expect(_at(tester, find.byType(GlassBar)).left, 76 + GlassBar.gap);
+      expect(_at(tester, find.byType(PaperBar)).left, 76 + PaperBar.gap);
       await tester.pumpWidget(
-        frame(foot: const GlassFoot(child: SizedBox(height: 60, width: 300))),
+        frame(foot: const PaperFoot(child: SizedBox(height: 60, width: 300))),
       );
       expect(covered, const EdgeInsets.only(top: 52, bottom: 60 + 8));
     });
@@ -218,7 +217,7 @@ void main() {
     testWidgets('a scroll bar keeps clear of what floats', (tester) async {
       await tester.pumpWidget(
         _app(
-          GlassFrame(
+          PaperFrame(
             foot: const SizedBox(height: 60, width: 300),
             child: GlassScroll(
               child: ListView(children: const [SizedBox(height: 4000)]),
@@ -229,8 +228,8 @@ void main() {
       final bars = ScrollbarTheme.of(tester.element(find.byType(ListView)));
       for (final padding in [bars.padding, bars.hoveringPadding]) {
         final room = padding!.resolve(TextDirection.ltr);
-        expect(room.top, 4 + GlassFrame.head);
-        expect(room.bottom, 4 + 60 + GlassBar.gap);
+        expect(room.top, 4 + PaperFrame.head);
+        expect(room.bottom, 4 + 60 + PaperBar.gap);
       }
     });
 
@@ -241,7 +240,7 @@ void main() {
       await tester.pumpWidget(
         _app(
           Center(
-            child: GlassBar(
+            child: PaperBar(
               items: [
                 BarItem(
                   Button(onPressed: () => pressed++, child: const Text('One')),
@@ -259,7 +258,7 @@ void main() {
         ),
       );
       expect(
-        tester.renderObject(find.byType(GlassBar)),
+        tester.renderObject(find.byType(PaperBar)),
         paints
           // The two shadows, then the first of the words.
           ..rrect()
@@ -270,7 +269,7 @@ void main() {
       final two = _at(tester, find.widgetWithText(Button, 'Two'));
       expect(one.left, 0);
       expect(two.right, 800);
-      expect(one.height, lessThanOrEqualTo(GlassBar.height));
+      expect(one.height, lessThanOrEqualTo(PaperBar.height));
       await tester.tap(find.text('One'));
       await tester.tap(find.text('Two'));
       await tester.pumpAndSettle();
@@ -327,8 +326,8 @@ void main() {
     ) async {
       await tester.pumpWidget(
         _app(
-          GlassFrame(
-            foot: const GlassFoot(child: SizedBox(width: 200, height: 60)),
+          PaperFrame(
+            foot: const PaperFoot(child: SizedBox(width: 200, height: 60)),
             child: Builder(
               builder: (context) => SingleChildScrollView(
                 padding: MediaQuery.paddingOf(context),
@@ -344,7 +343,7 @@ void main() {
         ),
       );
       await tester.pump();
-      final foot = tester.getRect(find.byType(GlassFoot));
+      final foot = tester.getRect(find.byType(PaperFoot));
       Rect focused() {
         final box =
             FocusManager.instance.primaryFocus!.context!.findRenderObject()!
@@ -365,7 +364,7 @@ void main() {
         await tester.pump();
         expect(
           focused().top,
-          greaterThanOrEqualTo(GlassFrame.head),
+          greaterThanOrEqualTo(PaperFrame.head),
           reason: '$i back',
         );
       }
