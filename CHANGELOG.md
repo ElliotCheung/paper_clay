@@ -4,6 +4,9 @@
 
 - `TileGrid` takes a column away only where that spares a tile standing alone. Seven tiles in three
   columns went to two, and one still stood alone.
+- The rows of the search show an arrow, as every other list does. The hand is for links, on all three
+  systems.
+- Words in a fixed width are in Menlo on a Mac that has no Consolas, and no longer in Courier New.
 
 ## 0.8.0 — 2026-12-25
 

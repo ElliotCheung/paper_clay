@@ -532,9 +532,11 @@ extension Tokens on BuildContext {
   TextStyle get bodyLarge => FluentTheme.of(this).typography.bodyLarge!;
   TextStyle get subtitle => FluentTheme.of(this).typography.subtitle!;
   TextStyle get titleStyle => FluentTheme.of(this).typography.title!;
+  // Windows' own, then the Mac's: that has a Courier New too, which is thin and
+  // wide beside the rest.
   TextStyle get mono => FluentTheme.of(this).typography.body!.copyWith(
     fontFamily: 'Cascadia Mono',
-    fontFamilyFallback: const ['Consolas', 'Courier New'],
+    fontFamilyFallback: const ['Consolas', 'Menlo', 'Courier New'],
     fontSize: 13,
   );
 }

@@ -319,7 +319,8 @@ class _PaletteRow extends StatelessWidget {
     selected: on,
     onTap: onRun,
     child: MouseRegion(
-      cursor: SystemMouseCursors.click,
+      // An arrow, as over any list: the hand is for links.
+      cursor: SystemMouseCursors.basic,
       // A pointer that moved, not one the list scrolled under: arrow keys
       // keep the selection while the mouse rests on the list.
       onHover: (_) => onHover(),

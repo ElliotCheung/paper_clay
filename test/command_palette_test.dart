@@ -1,5 +1,6 @@
 import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:paper_clay/paper_clay.dart';
@@ -133,6 +134,20 @@ void main() {
     expect(
       find.text('Nothing matches “zzz”. Try a shorter word.'),
       findsOneWidget,
+    );
+  });
+
+  testWidgets('its rows show the arrow of a list, and not the hand of a link', (
+    tester,
+  ) async {
+    await open(tester, items(4));
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: tester.getCenter(find.text('Item 1')));
+    addTearDown(mouse.removePointer);
+    await tester.pump();
+    expect(
+      RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1),
+      SystemMouseCursors.basic,
     );
   });
 
