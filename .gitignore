@@ -12,3 +12,6 @@ pubspec.lock
 *.iml
 .vscode/
 .claude/
+
+# The flutter tool writes here because the package has a Mac half.
+/macos/Flutter/

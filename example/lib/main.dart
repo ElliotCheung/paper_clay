@@ -166,7 +166,11 @@ class _CatalogueState extends State<Catalogue> {
           child: Segmented(
             items: const [('Read', 'Read'), ('Edit', 'Edit')],
             selected: _view,
-            onChanged: (view) => setState(() => _view = view),
+            onChanged: (view) {
+              // Said aloud, so that a script knows its click arrived.
+              stdout.writeln('chose $view');
+              setState(() => _view = view);
+            },
           ),
         ),
       ),

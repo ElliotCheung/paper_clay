@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # On a Mac: builds the example, opens it in each of its states, tries the
 # parts of the head that lie under the title bar, and takes a picture of
-# every state into the folder named.
+# every state into the folder named. It fails if a click there does not
+# arrive.
 #
 #   tool/mac_pictures.sh <folder>
 set -euo pipefail
@@ -36,6 +37,13 @@ shot() {
   screencapture -x -o -l"$id" "$out/$1.png"
   echo "took $1"
 }
+# arrived <how many by now> <where>
+arrived() {
+  local all
+  all="$(grep -c '^chose Edit' "$out/app.log" || true)"
+  [ "$all" -eq "$1" ] || { echo "A click under the title bar did not arrive $2." >&2; exit 1; }
+  echo "a click under the title bar arrived $2"
+}
 
 for theme in light dark; do
   flag=(); [ "$theme" = dark ] && flag=(--dark)
@@ -52,6 +60,7 @@ start --solid --down=300; shot light-solid; stop
 start --down=300
 before="$("$out/pointer" window "$pid")"
 "$out/pointer" click "$pid" 395 26; sleep 0.5; shot clicked-edit
+arrived 1 'in a window'
 "$out/pointer" click "$pid" 485 26; sleep 0.8; shot clicked-menu
 "$out/pointer" click "$pid" 485 80; sleep 0.8; shot chose-from-menu
 "$out/pointer" drag "$pid" 800 40 860 90; sleep 0.8
@@ -66,6 +75,7 @@ start --down=300
 osascript -e 'tell application "System Events" to keystroke "f" using {control down, command down}' || true
 sleep 3; shot full-screen
 "$out/pointer" click "$pid" 395 26; sleep 0.5; shot full-screen-clicked
+arrived 2 'in full screen'
 "$out/pointer" click "$pid" 485 26; sleep 0.8; shot full-screen-menu
 "$out/pointer" click "$pid" 1000 600; sleep 0.5
 osascript -e 'tell application "System Events" to keystroke "f" using {control down, command down}' || true
