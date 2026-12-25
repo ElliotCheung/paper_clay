@@ -8,11 +8,15 @@
 //   --paper         without glass
 //   --down=300      scrolled down
 //   --dialog        with a dialog open
+//   --scroll        scrolls for three seconds and prints how long the frames
+//                   took
 //   --swatches      panes with more and more paper in them, over each kind of
 //                   page
 import 'dart:async';
+import 'dart:io';
 
 import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:paper_clay/dialogs.dart';
 import 'package:paper_clay/glass.dart';
 import 'package:paper_clay/paper_clay.dart';
@@ -70,6 +74,8 @@ class _CatalogueState extends State<Catalogue> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await Future<void>.delayed(const Duration(milliseconds: 600));
       if (!mounted) return;
+      if (widget.arguments.contains('--scroll')) await _time();
+      if (!mounted) return;
       if (widget.arguments.contains('--dialog')) {
         unawaited(
           showPaperConfirm(
@@ -81,6 +87,31 @@ class _CatalogueState extends State<Catalogue> {
         );
       }
     });
+  }
+
+  Future<void> _time() async {
+    final frames = <FrameTiming>[];
+    void take(List<FrameTiming> some) => frames.addAll(some);
+    SchedulerBinding.instance.addTimingsCallback(take);
+    await _scroll.animateTo(
+      3000,
+      duration: const Duration(seconds: 3),
+      curve: Curves.linear,
+    );
+    await Future<void>.delayed(const Duration(seconds: 1));
+    SchedulerBinding.instance.removeTimingsCallback(take);
+    String at(double part, Duration Function(FrameTiming) of) {
+      final all = [for (final f in frames) of(f).inMicroseconds]..sort();
+      return (all[(part * (all.length - 1)).round()] / 1000).toStringAsFixed(1);
+    }
+
+    stdout.writeln(
+      'scrolled on ${context.mounted ? context.glass.material.name : ''}: '
+      '${frames.length} frames; ms to build '
+      '${at(.5, (f) => f.buildDuration)} (nine of ten under '
+      '${at(.9, (f) => f.buildDuration)}), to draw '
+      '${at(.5, (f) => f.rasterDuration)} (${at(.9, (f) => f.rasterDuration)})',
+    );
   }
 
   @override

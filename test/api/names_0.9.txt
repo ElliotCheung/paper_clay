@@ -258,6 +258,7 @@ glass.dart  GlassFrame
 glass.dart  GlassFrame.bar
 glass.dart  GlassFrame.child
 glass.dart  GlassFrame.foot
+glass.dart  GlassFrame.ground
 glass.dart  GlassFrame.head
 glass.dart  GlassFrame.under
 glass.dart  GlassLook
@@ -280,6 +281,8 @@ glass.dart  GlassPane.weight
 glass.dart  GlassScope
 glass.dart  GlassScope.child
 glass.dart  GlassScope.look
+glass.dart  GlassScroll
+glass.dart  GlassScroll.child
 glass.dart  GlassStage
 glass.dart  GlassStage.child
 glass.dart  GlassStage.sidebar

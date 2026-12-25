@@ -214,6 +214,25 @@ void main() {
       expect(covered, const EdgeInsets.only(top: 52, bottom: 60 + 8));
     });
 
+    testWidgets('a scroll bar keeps clear of what floats', (tester) async {
+      await tester.pumpWidget(
+        _app(
+          GlassFrame(
+            foot: const SizedBox(height: 60, width: 300),
+            child: GlassScroll(
+              child: ListView(children: const [SizedBox(height: 4000)]),
+            ),
+          ),
+        ),
+      );
+      final bars = ScrollbarTheme.of(tester.element(find.byType(ListView)));
+      for (final padding in [bars.padding, bars.hoveringPadding]) {
+        final room = padding!.resolve(TextDirection.ltr);
+        expect(room.top, 4 + GlassFrame.head);
+        expect(room.bottom, 4 + 60 + GlassBar.gap);
+      }
+    });
+
     testWidgets('every pane of a bar is painted before its buttons', (
       tester,
     ) async {

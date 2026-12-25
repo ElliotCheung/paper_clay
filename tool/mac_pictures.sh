@@ -60,3 +60,19 @@ echo "window before the drag: $before"
 echo "window after the drag:  $after"
 "$out/pointer" click "$pid" 1195 26; sleep 0.5; shot clicked-save
 stop
+
+# How long the frames take while the pages go by, on each kind of pane.
+for material in liquid frosted paper; do
+  start "--$material" --scroll; sleep 5; stop
+done
+grep scrolled "$out/app.log" || true
+
+# As the person asked the system for it, where this Mac lets a script do so.
+for wish in reduceTransparency increaseContrast; do
+  if defaults write com.apple.universalaccess "$wish" -bool true 2>/dev/null; then
+    start --down=300; shot "light-$wish"; stop
+    defaults write com.apple.universalaccess "$wish" -bool false
+  else
+    echo "this Mac does not let a script set $wish"
+  fi
+done

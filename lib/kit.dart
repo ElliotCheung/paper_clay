@@ -1676,8 +1676,12 @@ class _SettingsDialogState extends State<_SettingsDialog> {
                       children: [
                         Container(
                           width: 196,
+                          // Half a step down: the chosen row on it is
+                          // the whole one.
                           color: context.onGlass
-                              ? context.well
+                              ? context.well.withValues(
+                                  alpha: context.well.a * .5,
+                                )
                               : context.chrome,
                           padding: const EdgeInsets.fromLTRB(10, 18, 0, 0),
                           child: Column(

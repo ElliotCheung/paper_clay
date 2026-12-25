@@ -330,7 +330,7 @@ class _Sheet extends StatefulWidget {
   final Color? tint;
   const _Sheet({required this.radius, required this.weight, this.tint});
 
-  static const room = 20.0;
+  static const room = 40.0;
 
   @override
   State<_Sheet> createState() => _SheetState();
@@ -802,12 +802,17 @@ class GlassFrame extends StatelessWidget {
   /// At the foot: what can be done with the thing in hand. It covers the
   /// work, which can be scrolled clear of it.
   final Widget? foot;
+
+  /// What the work stands on, if it is not `context.chrome`: what scrolls up
+  /// under the head fades into it.
+  final Color? ground;
   final Widget child;
   const GlassFrame({
     super.key,
     this.bar,
     this.under,
     this.foot,
+    this.ground,
     required this.child,
   });
 
@@ -841,7 +846,7 @@ class GlassFrame extends StatelessWidget {
             },
           ),
         ),
-        LayoutId(id: _Part.fade, child: const _EdgeFade()),
+        LayoutId(id: _Part.fade, child: _EdgeFade(ground ?? context.chrome)),
         LayoutId(id: _Part.handle, child: const WindowHandle()),
         if (bar != null) LayoutId(id: _Part.bar, child: bar!),
         if (under != null) LayoutId(id: _Part.under, child: under!),
@@ -911,7 +916,8 @@ class _FrameLayout extends MultiChildLayoutDelegate {
 /// is under the controls, so they, and the words between them, are read
 /// against something quiet.
 class _EdgeFade extends StatelessWidget {
-  const _EdgeFade();
+  final Color ground;
+  const _EdgeFade(this.ground);
 
   @override
   Widget build(BuildContext context) => IgnorePointer(
@@ -946,7 +952,7 @@ class _EdgeFade extends StatelessWidget {
               stops: const [0, .6, 1],
               colors: [
                 for (final alpha in const [.86, .7, .0])
-                  context.chrome.withValues(alpha: alpha),
+                  ground.withValues(alpha: alpha),
               ],
             ),
           ),
@@ -954,6 +960,32 @@ class _EdgeFade extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// Keeps the scroll bars in [child] clear of what floats over it. A list keeps
+/// its rows clear by the `padding` of the `MediaQuery`; fluent_ui's scroll
+/// bars look at their theme only. Without glass it is [child] as it is.
+class GlassScroll extends StatelessWidget {
+  final Widget child;
+  const GlassScroll({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    if (!context.glass.floats) return child;
+    final covered = MediaQuery.paddingOf(context);
+    final bars = ScrollbarTheme.of(context);
+    EdgeInsetsGeometry clear(EdgeInsetsGeometry? padding) =>
+        (padding ?? EdgeInsets.zero).add(covered);
+    return ScrollbarTheme(
+      data: bars.merge(
+        ScrollbarThemeData(
+          padding: clear(bars.padding),
+          hoveringPadding: clear(bars.hoveringPadding),
+        ),
+      ),
+      child: child,
+    );
+  }
 }
 
 /// A menu for [items]: on glass where there is some, and as fluent_ui draws

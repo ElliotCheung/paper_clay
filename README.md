@@ -330,7 +330,7 @@ GlassStage(
 
 How much of the work the sidebar, the head and the foot cover is `MediaQuery.paddingOf(context)`
 inside it, as with a phone's notch. Give a list that padding, and its first line starts clear of the
-glass and scrolls under it.
+glass and scrolls under it; put a `GlassScroll` round it, and its scroll bar keeps clear too.
 
 **Where glass goes, and where it does not:**
 
