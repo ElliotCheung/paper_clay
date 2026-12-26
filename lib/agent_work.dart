@@ -29,13 +29,11 @@ import 'package:fluent_ui/fluent_ui.dart';
 import 'agent.dart';
 import 'common.dart';
 import 'src/glass/glass.dart';
+import 'src/kit/base.dart';
 import 'theme.dart';
 import 'tokens.dart';
 
 const _back = IconData(0xe138, fontFamily: iconFont);
-const _next = IconData(0xe13a, fontFamily: iconFont);
-const _close = IconData(0xe4f6, fontFamily: iconFont);
-const _warning = IconData(0xe4e0, fontFamily: iconFont);
 
 /// The changes an assistant suggests, one at a time, along the foot of the
 /// page they are for.
@@ -159,12 +157,12 @@ class AgentReview extends StatelessWidget {
                 if (of > 1) ...[
                   _step(_back, 'The one before', onBack),
                   Text('$at of $of', style: context.caption),
-                  _step(_next, 'The next one', onNext),
+                  _step(glyphRight, 'The next one', onNext),
                   const SizedBox(width: 2),
                 ],
                 ...actions,
                 if (onClose != null)
-                  _step(_close, 'Look at them later', onClose),
+                  _step(glyphClose, 'Look at them later', onClose),
               ],
             ),
           ],
@@ -277,7 +275,7 @@ class AgentFinding extends StatelessWidget {
           if (caution != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-              child: Hint(caution!, icon: _warning, tone: ChipTone.warn),
+              child: Hint(caution!, icon: glyphWarning, tone: ChipTone.warn),
             ),
           if (actions.isNotEmpty)
             Padding(
@@ -467,7 +465,7 @@ class FindingTable extends StatelessWidget {
                                   children: [
                                     if (doubt) ...[
                                       Icon(
-                                        _warning,
+                                        glyphWarning,
                                         size: 12,
                                         color: context.warn,
                                         semanticLabel: words,

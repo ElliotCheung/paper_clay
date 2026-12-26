@@ -2,6 +2,7 @@ import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../../theme.dart';
+import '../../tokens.dart';
 import '../glass/glass.dart';
 import 'base.dart';
 
@@ -159,8 +160,8 @@ class _AskBoxState extends State<AskBox> {
             padding: const EdgeInsets.fromLTRB(8, 8, 8, 10),
             decoration: bareField,
             foregroundDecoration: bareField,
-            highlightColor: const Color(0x00000000),
-            unfocusedColor: const Color(0x00000000),
+            highlightColor: noColor,
+            unfocusedColor: noColor,
             onSubmitted: widget.maxLines == 1 ? (_) => _submit() : null,
           ),
         ),

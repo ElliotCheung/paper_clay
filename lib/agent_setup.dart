@@ -31,13 +31,11 @@ import 'package:flutter/services.dart';
 import 'agent.dart';
 import 'common.dart';
 import 'kit.dart';
+import 'src/kit/base.dart';
 import 'surfaces.dart';
 import 'theme.dart';
 
 const _copy = IconData(0xe1ca, fontFamily: iconFont);
-const _check = IconData(0xe182, fontFamily: iconFont);
-const _chevronDown = IconData(0xe136, fontFamily: iconFont);
-const _chevronRight = IconData(0xe13a, fontFamily: iconFont);
 
 /// A program an assistant runs in, which starts the app's MCP server.
 ///
@@ -374,7 +372,7 @@ class _AgentSetupState extends State<_AgentSetup> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(_help ? _chevronDown : _chevronRight, size: 12),
+                    Icon(_help ? glyphDown : glyphRight, size: 12),
                     const SizedBox(width: 6),
                     const Text('It does not connect'),
                   ],
@@ -507,7 +505,7 @@ class _CopiedState extends State<_Copied> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(_done ? _check : _copy, size: 14),
+                Icon(_done ? glyphCheck : _copy, size: 14),
                 const SizedBox(width: 6),
                 Text(_done ? 'Copied' : 'Copy'),
               ],

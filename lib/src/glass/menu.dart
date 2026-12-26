@@ -1,6 +1,8 @@
 import 'package:fluent_ui/fluent_ui.dart';
 
 import '../../theme.dart';
+import '../../tokens.dart';
+import '../kit/base.dart';
 import 'look.dart';
 import 'pane.dart';
 
@@ -14,7 +16,7 @@ Widget paperMenu(BuildContext context, List<MenuFlyoutItemBase> items) {
     weight: GlassWeight.thick,
     child: FluentTheme(
       data: context.fluent.copyWith(
-        acrylicFallbackColor: const Color(0x00000000),
+        acrylicFallbackColor: noColor,
         // Flat as it is, fluent_ui lays two shadows under it, and with nothing
         // drawn over them they show through: in the paper's own colour.
         shadowColor: context.card,
@@ -22,7 +24,7 @@ Widget paperMenu(BuildContext context, List<MenuFlyoutItemBase> items) {
       child: DisableAcrylic(
         child: MenuFlyout(
           items: items,
-          color: const Color(0x00000000),
+          color: noColor,
           elevation: 0,
           shape: const RoundedRectangleBorder(
             borderRadius: BorderRadius.all(Radius.circular(corners)),
@@ -55,7 +57,6 @@ class MenuButton extends StatefulWidget {
 }
 
 class _MenuButtonState extends State<MenuButton> {
-  static const _chevron = IconData(0xe136, fontFamily: iconFont);
   final _menu = FlyoutController();
 
   @override
@@ -67,7 +68,7 @@ class _MenuButtonState extends State<MenuButton> {
   Future<void> _open() async {
     if (_menu.isOpen) return;
     await _menu.showFlyout<void>(
-      barrierColor: const Color(0x00000000),
+      barrierColor: noColor,
       autoModeConfiguration: FlyoutAutoConfiguration(
         preferredMode: widget.placement,
       ),
@@ -97,7 +98,7 @@ class _MenuButtonState extends State<MenuButton> {
           children: [
             widget.title,
             const SizedBox(width: 6),
-            const Icon(_chevron, size: 10),
+            const Icon(glyphDown, size: 10),
           ],
         ),
       ),

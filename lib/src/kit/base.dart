@@ -4,6 +4,7 @@ library;
 import 'package:fluent_ui/fluent_ui.dart';
 
 import '../../theme.dart';
+import '../../tokens.dart';
 
 const glyphPlus = IconData(0xe3d4, fontFamily: iconFont);
 const glyphSearch = IconData(0xe30c, fontFamily: iconFont);
@@ -18,11 +19,25 @@ const glyphRight = IconData(0xe13a, fontFamily: iconFont);
 /// surface that already has one. (A null border keeps fluent's default.)
 const bareField = WidgetStatePropertyAll(
   BoxDecoration(
-    color: Color(0x00000000),
-    border: Border.fromBorderSide(
-      BorderSide(color: Color(0x00000000), width: 0),
-    ),
+    color: noColor,
+    border: Border.fromBorderSide(BorderSide(color: noColor, width: 0)),
   ),
+);
+
+/// The paper of a card that lies over the page by itself: the search, the
+/// settings.
+BoxDecoration raisedPaper(BuildContext context) => BoxDecoration(
+  color: context.card,
+  border: Border.all(color: context.stroke),
+  borderRadius: BorderRadius.circular(14),
+  boxShadow: const [
+    BoxShadow(
+      color: liftShadow,
+      blurRadius: 40,
+      offset: Offset(0, 16),
+      spreadRadius: -12,
+    ),
+  ],
 );
 
 extension KitTokens on BuildContext {
@@ -47,13 +62,14 @@ Duration quick(BuildContext context) => MediaQuery.disableAnimationsOf(context)
 /// label and the tap from the control inside, and the two are read together,
 /// not as a nameless button followed by its own text.
 class Role extends StatelessWidget {
-  final bool? selected, enabled;
+  final bool? selected, enabled, expanded;
   final VoidCallback? onTap;
   final Widget child;
   const Role({
     super.key,
     this.selected,
     this.enabled,
+    this.expanded,
     this.onTap,
     required this.child,
   });
@@ -63,6 +79,7 @@ class Role extends StatelessWidget {
       button: true,
       selected: selected,
       enabled: enabled,
+      expanded: expanded,
       onTap: onTap,
       child: child,
     ),

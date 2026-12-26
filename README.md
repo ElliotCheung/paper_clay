@@ -53,7 +53,7 @@ they have, so an app that imports those moves over when it wants to, a file at a
      paper_clay:
        git:
          url: https://github.com/ElliotCheung/paper_clay.git
-         ref: v0.8.0          # a tag, so an app moves to a new look on purpose
+         ref: v0.8.1          # a tag, so an app moves to a new look on purpose
    ```
 
    For local work on the package and an app together, use a path instead:
@@ -108,8 +108,7 @@ they have, so an app that imports those moves over when it wants to, a file at a
 
 ## The window
 
-Four of the apps had each built the same window, a hundred and thirty lines of it, and it had to be
-built again for a Mac. Now it is here, and each app fills it in.
+The window is the same in every app and on every system, and it is built here. The app fills it in.
 
 | What the app gives | What the window does with it |
 | --- | --- |
@@ -274,8 +273,8 @@ showAgentSetup(
 
 ## Shared surfaces
 
-The pieces every app had drawn for itself, a little differently each time. `surfaces.dart` holds one
-of each, so a status, a notice or a dialog looks and reads the same in all four.
+`surfaces.dart` holds one of each piece that every app needs, so a status, a notice or a dialog looks
+and reads the same in all of them.
 
 ```dart
 import 'package:paper_clay/surfaces.dart';
@@ -413,6 +412,7 @@ Messages (`showMessage`, `showToast`, `showProblem`) belong to the window they w
 a time in each. A problem that still holds can be made to stay until it is closed (`stays: true`).
 
 ## Voice
+
 The look is half of what makes these apps feel the way they do. The other half is how they speak.
 They are tools someone made for themselves, and they should sound like it: a person who knows the
 work, says what is going on, and leaves the decision where it belongs. These rules hold in every
@@ -462,7 +462,7 @@ apps, a person or an assistant:
    `fontSize` in an app is a sign something is missing here.
 4. **New and only one app needs it:** build it in the app from these tokens, and keep it there.
 5. **The second app needs it:** move it here, with tests and a line in the changelog, then delete both
-   copies. That is how the window, the prompt and the slider came here.
+   copies.
 6. **Assistant work** is shown with `agent.dart`, and words follow [Voice](#voice).
 7. **Move on purpose.** An app pins a tag. It moves to a new one in a change of its own, and lets
    `flutter pub get` write the lock file.
@@ -478,13 +478,13 @@ apps, a person or an assistant:
 
 ## Candidates to unify next
 
-The window, the prompt for one line, the theme setting, the slider and the grid of tiles came in with
-0.8.0. These are still each app's own, and come the same way when a second app needs them:
+These are still each app's own, and come here when a second app needs them:
 
 | Widget | Where it stands |
 | --- | --- |
 | The panel of an assistant | Folio's and Palimpsest's `ui/assistant.dart` are the same but for the words. The first to come, once a third app has one: then it is plain what differs. |
-| How settings are kept | Four apps write a file of settings in nearly the same way. It draws nothing, so it may belong in a package of its own. |
+| The connection to an assistant | Imprint, Folio and Palimpsest each carry the same pipe (C++) and nearly the same link and MCP server (Dart). It draws nothing, so it would be a package of its own. |
+| How settings are kept | Four apps write a file of settings in nearly the same way. It draws nothing either. |
 | `SelectorBar` | Imprint: a filled tab. Folio: an underline. `Segmented` already covers a short choice; one of the two looks has to win first. |
 | Imprint's `Fold`, `Happens`, `QuestionCard`, `FootBar`, `ReadingPage`, `LinkAction` | Only in Imprint so far. |
 | Ember's `Stat`, `Sparkline` | Only in Ember so far. |

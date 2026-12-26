@@ -28,23 +28,13 @@ library;
 import 'package:fluent_ui/fluent_ui.dart';
 
 import 'common.dart';
-import 'kit.dart';
 import 'src/glass/glass.dart';
+import 'src/kit/base.dart';
 import 'theme.dart';
+import 'tokens.dart';
 
-const _check = IconData(0xe182, fontFamily: iconFont);
 const _checkCircle = IconData(0xe184, fontFamily: iconFont);
 const _info = IconData(0xe2ce, fontFamily: iconFont);
-const _warning = IconData(0xe4e0, fontFamily: iconFont);
-const _close = IconData(0xe4f6, fontFamily: iconFont);
-
-const _clear = Color(0x00000000);
-
-/// How long a small change of state takes: none at all when the system asks
-/// for no motion.
-Duration _quick(BuildContext context) => MediaQuery.disableAnimationsOf(context)
-    ? Duration.zero
-    : const Duration(milliseconds: 140);
 
 /// The soft fill and the ink of a tone.
 (Color, Color) _tint(BuildContext context, ChipTone tone) => switch (tone) {
@@ -186,7 +176,7 @@ class Notice extends StatelessWidget {
         switch (tone) {
           ChipTone.neutral || ChipTone.accent => _info,
           ChipTone.ok => _checkCircle,
-          ChipTone.warn || ChipTone.bad => _warning,
+          ChipTone.warn || ChipTone.bad => glyphWarning,
         };
     final more = content != null;
     return Container(
@@ -230,7 +220,7 @@ class Notice extends StatelessWidget {
             Semantics(
               label: 'Close',
               child: IconButton(
-                icon: Icon(_close, size: 14, color: context.text2),
+                icon: Icon(glyphClose, size: 14, color: context.text2),
                 onPressed: onClose,
               ),
             ),
@@ -330,7 +320,7 @@ class ChoiceCard extends StatelessWidget {
             child: Opacity(
               opacity: off ? .55 : 1,
               child: AnimatedContainer(
-                duration: _quick(context),
+                duration: quick(context),
                 padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
                 decoration: BoxDecoration(
                   color: selected
@@ -357,7 +347,11 @@ class ChoiceCard extends StatelessWidget {
                           width: 18,
                           height: 18,
                           child: selected
-                              ? Icon(_check, size: 16, color: context.accent)
+                              ? Icon(
+                                  glyphCheck,
+                                  size: 16,
+                                  color: context.accent,
+                                )
                               : null,
                         ),
                       ],
@@ -513,7 +507,7 @@ WidgetStateProperty<BoxDecoration> fieldBox(BuildContext context) {
 /// No underline on a text field. (A null border keeps the control's own.)
 const fieldEdge = WidgetStatePropertyAll(
   BoxDecoration(
-    border: Border.fromBorderSide(BorderSide(color: _clear, width: 0)),
+    border: Border.fromBorderSide(BorderSide(color: noColor, width: 0)),
   ),
 );
 
@@ -545,7 +539,7 @@ class StartupProblem extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(icon ?? _warning, size: 28, color: context.warn),
+                Icon(icon ?? glyphWarning, size: 28, color: context.warn),
                 const SizedBox(height: 12),
                 Semantics(
                   header: true,

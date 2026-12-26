@@ -99,19 +99,7 @@ class _SettingsDialogState extends State<_SettingsDialog> {
           child: FloatBox(
             constraints: const BoxConstraints(maxWidth: 860, maxHeight: 640),
             margin: const EdgeInsets.all(24),
-            paper: BoxDecoration(
-              color: context.card,
-              border: Border.all(color: context.stroke),
-              borderRadius: BorderRadius.circular(14),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x401f1e1b),
-                  blurRadius: 40,
-                  offset: Offset(0, 16),
-                  spreadRadius: -12,
-                ),
-              ],
-            ),
+            paper: raisedPaper(context),
             clipBehavior: Clip.antiAlias,
             child: LayoutBuilder(
               builder: (context, constraints) => constraints.maxWidth < _narrow

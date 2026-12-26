@@ -38,19 +38,18 @@ import 'agent_task.dart';
 import 'common.dart';
 import 'src/agent_ink.dart';
 import 'src/glass/glass.dart';
+import 'src/kit/base.dart';
 import 'theme.dart';
+import 'tokens.dart';
 
 /// The glyph that was the mark of an assistant until 0.4.1 (Phosphor's
 /// robot). [AgentMark] now draws a written line; an app that wants the
 /// glyph back passes it as `icon`.
 const agentGlyph = IconData(0xe762, fontFamily: iconFont);
 
-const _done = IconData(0xe182, fontFamily: iconFont);
 const _refused = IconData(0xe3de, fontFamily: iconFont);
 const _failed = IconData(0xe4e2, fontFamily: iconFont);
 const _ended = IconData(0xe3a0, fontFamily: iconFont);
-const _chevronDown = IconData(0xe136, fontFamily: iconFont);
-const _chevronRight = IconData(0xe13a, fontFamily: iconFont);
 
 /// Where one piece of an assistant's work stands.
 ///
@@ -121,7 +120,7 @@ Widget _stateMark(
   if (icon != null) return Icon(icon, size: 12, color: ink);
   final glyph = switch (state) {
     AgentWork.working || AgentWork.waiting => null,
-    AgentWork.done => task == null ? _done : null,
+    AgentWork.done => task == null ? glyphCheck : null,
     AgentWork.refused => _refused,
     AgentWork.failed => _failed,
     AgentWork.ended => _ended,
@@ -195,22 +194,6 @@ class _Pill extends StatelessWidget {
         ),
       ],
     ),
-  );
-}
-
-Duration _quick(BuildContext context) => MediaQuery.disableAnimationsOf(context)
-    ? Duration.zero
-    : const Duration(milliseconds: 140);
-
-/// One stop for a screen reader: the role and the state from here, the
-/// label and the tap from the control inside.
-class _Role extends StatelessWidget {
-  final bool? expanded;
-  final Widget child;
-  const _Role({this.expanded, required this.child});
-  @override
-  Widget build(BuildContext context) => MergeSemantics(
-    child: Semantics(button: true, expanded: expanded, child: child),
   );
 }
 
@@ -332,19 +315,19 @@ class AgentPresenceChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final chip = _Role(
+    final chip = Role(
       child: HoverButton(
         onPressed: onPressed,
         builder: (context, states) => FocusBorder(
           focused: states.isFocused,
           child: AnimatedContainer(
-            duration: _quick(context),
+            duration: quick(context),
             constraints: const BoxConstraints(minHeight: 34),
             padding: const EdgeInsets.symmetric(horizontal: 12),
             decoration: BoxDecoration(
               color: states.isHovered && onPressed != null
                   ? context.subtle
-                  : const Color(0x00000000),
+                  : noColor,
               borderRadius: Metrics.controlRadius,
             ),
             child: Row(
@@ -588,10 +571,10 @@ class _AgentWorkRowState extends State<AgentWorkRow> {
     final ink = _tones(context, w.state).ink;
     final spoken = w.stateLabel != null || w.state != AgentWork.done;
     Widget line(bool hovered) => AnimatedContainer(
-      duration: _quick(context),
+      duration: quick(context),
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
       decoration: BoxDecoration(
-        color: hovered ? context.subtle : const Color(0x00000000),
+        color: hovered ? context.subtle : noColor,
         borderRadius: Metrics.controlRadius,
       ),
       child: Row(
@@ -644,7 +627,7 @@ class _AgentWorkRowState extends State<AgentWorkRow> {
             Padding(
               padding: const EdgeInsets.only(left: 8, top: 3),
               child: Icon(
-                _open ? _chevronDown : _chevronRight,
+                _open ? glyphDown : glyphRight,
                 size: 12,
                 color: context.text3,
               ),
@@ -656,7 +639,7 @@ class _AgentWorkRowState extends State<AgentWorkRow> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _Role(
+        Role(
           expanded: _open,
           child: HoverButton(
             onPressed: () => setState(() => _open = !_open),
@@ -790,7 +773,7 @@ class AgentTouched extends StatelessWidget {
   /// so the eye can still find what was touched a moment ago.
   Duration _takes(BuildContext context) =>
       active || MediaQuery.disableAnimationsOf(context)
-      ? _quick(context)
+      ? quick(context)
       : const Duration(milliseconds: 600);
 
   Widget _onPicture(BuildContext context) {
@@ -916,7 +899,6 @@ class AgentTouched extends StatelessWidget {
   Widget build(BuildContext context) {
     if (picture) return _onPicture(context);
     if (corners case final corners?) return _onCard(context, corners);
-    const clear = Color(0x00000000);
     final (wash, ink) = waiting
         ? (context.accentSoft, context.accent)
         : (context.agentSoft, context.agentMark);
@@ -933,7 +915,7 @@ class AgentTouched extends StatelessWidget {
         duration: _takes(context),
         decoration: BoxDecoration(
           color: !active
-              ? clear
+              ? noColor
               : reads
               ? wash.withValues(alpha: wash.a * .4)
               : wash,
@@ -942,7 +924,7 @@ class AgentTouched extends StatelessWidget {
               width: _bar,
               // While the bar is written, what is there before is faint.
               color: !active
-                  ? clear
+                  ? noColor
                   : reads || moves && pass == InkPass.write
                   ? ink.withValues(alpha: .28)
                   : ink,

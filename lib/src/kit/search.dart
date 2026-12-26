@@ -2,6 +2,7 @@ import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../../theme.dart';
+import '../../tokens.dart';
 import '../glass/glass.dart';
 import 'base.dart';
 import 'shortcuts.dart';
@@ -24,10 +25,10 @@ class PaletteItem {
     this.keywords = '',
   });
 
-  bool matches(List<String> words) {
-    final hay = '$label $keywords ${detail ?? ''}'.toLowerCase();
-    return words.every(hay.contains);
-  }
+  bool matches(List<String> words) => words.every(_searched.contains);
+
+  /// All that the query is looked for in.
+  String get _searched => '$label $keywords ${detail ?? ''}'.toLowerCase();
 }
 
 /// Opens the search over everything. [items] is asked once, when it opens.
@@ -44,7 +45,7 @@ Future<void> showCommandPalette(
   final run = await showDialog<VoidCallback>(
     context: context,
     barrierDismissible: true,
-    barrierColor: const Color(0x33000000),
+    barrierColor: scrim,
     builder: (_) =>
         _Palette(items: items, placeholder: placeholder, most: most),
   );
@@ -72,10 +73,7 @@ class _PaletteState extends State<_Palette> {
   static const _edge = 6.0;
 
   /// What each item is searched by, worked out once and not on every key.
-  late final _hay = [
-    for (final item in widget.items)
-      '${item.label} ${item.keywords} ${item.detail ?? ''}'.toLowerCase(),
-  ];
+  late final _hay = [for (final item in widget.items) item._searched];
 
   /// What the query finds now. Kept, so that moving the selection does not
   /// search again.
@@ -191,19 +189,7 @@ class _PaletteState extends State<_Palette> {
           width: 600,
           constraints: const BoxConstraints(maxHeight: 460),
           margin: const EdgeInsets.symmetric(horizontal: 24),
-          paper: BoxDecoration(
-            color: context.card,
-            border: Border.all(color: context.stroke),
-            borderRadius: BorderRadius.circular(14),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x401f1e1b),
-                blurRadius: 40,
-                offset: Offset(0, 16),
-                spreadRadius: -12,
-              ),
-            ],
-          ),
+          paper: raisedPaper(context),
           clipBehavior: Clip.antiAlias,
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -226,8 +212,8 @@ class _PaletteState extends State<_Palette> {
                         ),
                         decoration: bareField,
                         foregroundDecoration: bareField,
-                        highlightColor: const Color(0x00000000),
-                        unfocusedColor: const Color(0x00000000),
+                        highlightColor: noColor,
+                        unfocusedColor: noColor,
                         onChanged: (_) => _queryChanged(),
                         onSubmitted: (_) {
                           if (found.isEmpty) return;

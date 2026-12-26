@@ -2,13 +2,12 @@ import 'package:fluent_ui/fluent_ui.dart';
 
 export 'icon_font.dart';
 
-/// The design language shared by Imprint, Folio and Ember: warm paper
-/// surfaces, near-black warm ink, one clay accent, serif headings over a
-/// plain sans body, hairline borders instead of bevels and shadows. It is
-/// maintained here once; the apps depend on this package instead of keeping
-/// copies.
+/// The design language the apps share: warm paper surfaces, near-black warm
+/// ink, one clay accent, serif headings over a plain sans body, hairline
+/// borders instead of bevels and shadows. It is maintained here once; the
+/// apps depend on this package instead of keeping copies.
 ///
-/// Every font is one Windows ships, so nothing is bundled or downloaded.
+/// Every font for text is one Windows ships, so nothing is downloaded.
 const _text = 'Segoe UI Variable Text';
 const _textFallback = ['Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei'];
 const _heading = 'Georgia';
@@ -95,7 +94,7 @@ class _Palette {
     ink: Color(0xff1f1e1b),
     ink2: Color(0xff5f5d57),
     // Small text in this ink reads at 4.5:1 or better on the page, the
-    // chrome and a raised card (it was 0xff7d7a72, at 4.0:1, until 0.5.0).
+    // chrome and a raised card.
     ink3: Color(0xff6f6c64),
     inkDisabled: Color(0xffaca9a0),
     onAccent: Color(0xffffffff),
@@ -116,7 +115,7 @@ class _Palette {
     sunken: Color(0xff171614),
     ink: Color(0xfff3f1ea),
     ink2: Color(0xffbebbb1),
-    // 4.7:1 on a raised card (it was 0xff96938a, at 4.48:1, until 0.5.0).
+    // 4.7:1 on a raised card.
     ink3: Color(0xff9a978e),
     inkDisabled: Color(0xff6b6963),
     onAccent: Color(0xff1c1b19),
@@ -281,14 +280,22 @@ Typography _ramp(Brightness brightness, Color ink) {
   );
 }
 
+const _rounded = WidgetStatePropertyAll<ShapeBorder>(
+  RoundedRectangleBorder(borderRadius: Metrics.controlRadius),
+);
+
+/// The one line round a control, fainter while it is disabled.
+WidgetStateProperty<ShapeBorder> _hairline(_Palette p) =>
+    WidgetStateProperty.resolveWith(
+      (states) => RoundedRectangleBorder(
+        borderRadius: Metrics.controlRadius,
+        side: BorderSide(color: states.isDisabled ? p.rule : p.stroke),
+      ),
+    );
+
 /// A flat outlined button: a hairline instead of WinUI's bevelled edge.
 ButtonStyle _quietButton(_Palette p, ResourceDictionary res) => ButtonStyle(
-  shape: WidgetStateProperty.resolveWith(
-    (states) => RoundedRectangleBorder(
-      borderRadius: Metrics.controlRadius,
-      side: BorderSide(color: states.isDisabled ? p.rule : p.stroke),
-    ),
-  ),
+  shape: _hairline(p),
   backgroundColor: WidgetStateProperty.resolveWith(
     (states) => states.isDisabled
         ? res.controlFillColorDisabled
@@ -311,9 +318,7 @@ ButtonStyle _quietButton(_Palette p, ResourceDictionary res) => ButtonStyle(
 ButtonStyle _filledButton(Brightness brightness, _Palette p) {
   final light = brightness == Brightness.light;
   return ButtonStyle(
-    shape: const WidgetStatePropertyAll(
-      RoundedRectangleBorder(borderRadius: Metrics.controlRadius),
-    ),
+    shape: _rounded,
     backgroundColor: WidgetStateProperty.resolveWith(
       (states) => states.isDisabled
           ? p.inkDisabled.withValues(alpha: .45)
@@ -334,12 +339,7 @@ ButtonStyle _filledButton(Brightness brightness, _Palette p) {
 /// A toggle that is on: it sits a step down, in ink, with no accent, so a
 /// row of toggles does not compete with the page's one filled button.
 ButtonStyle _checkedToggle(_Palette p) => ButtonStyle(
-  shape: WidgetStateProperty.resolveWith(
-    (states) => RoundedRectangleBorder(
-      borderRadius: Metrics.controlRadius,
-      side: BorderSide(color: states.isDisabled ? p.rule : p.stroke),
-    ),
-  ),
+  shape: _hairline(p),
   backgroundColor: WidgetStateProperty.resolveWith(
     (states) => states.isDisabled
         ? p.raised
@@ -368,9 +368,6 @@ FluentThemeData _themeFor(Brightness brightness) {
   final p = _Palette.of(brightness);
   final res = _resources(brightness);
   final type = _ramp(brightness, p.ink);
-  const rounded = WidgetStatePropertyAll<ShapeBorder>(
-    RoundedRectangleBorder(borderRadius: Metrics.controlRadius),
-  );
   return FluentThemeData(
     brightness: brightness,
     accentColor: clay,
@@ -394,7 +391,7 @@ FluentThemeData _themeFor(Brightness brightness) {
       defaultButtonStyle: _quietButton(p, res),
       filledButtonStyle: _filledButton(brightness, p),
       iconButtonStyle: ButtonStyle(
-        shape: rounded,
+        shape: _rounded,
         // A disabled icon button is a dimmed glyph, with no plate under it.
         backgroundColor: WidgetStateProperty.resolveWith(
           (states) => states.isDisabled
@@ -406,7 +403,7 @@ FluentThemeData _themeFor(Brightness brightness) {
               : res.subtleFillColorTransparent,
         ),
       ),
-      hyperlinkButtonStyle: const ButtonStyle(shape: rounded),
+      hyperlinkButtonStyle: const ButtonStyle(shape: _rounded),
     ),
     toggleButtonTheme: ToggleButtonThemeData(
       checkedButtonStyle: _checkedToggle(p),

@@ -34,10 +34,9 @@ import 'agent.dart';
 import 'agent_task.dart';
 import 'kit.dart';
 import 'src/agent_ink.dart';
+import 'src/kit/base.dart';
 import 'theme.dart';
 import 'tokens.dart';
-
-const _chevronRight = IconData(0xe13a, fontFamily: iconFont);
 
 /// How long words take to give way to others: none at all when the system
 /// asks for no motion.
@@ -488,7 +487,7 @@ class AgentNeedRow extends StatelessWidget {
                   ),
                   if (need.onPressed != null) ...[
                     const SizedBox(width: 8),
-                    Icon(_chevronRight, size: 12, color: context.text3),
+                    Icon(glyphRight, size: 12, color: context.text3),
                   ],
                 ],
               ),
