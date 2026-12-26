@@ -1,6 +1,6 @@
 Pod::Spec.new do |s|
   s.name             = 'paper_clay'
-  s.version          = '0.8.0'
+  s.version          = '0.8.1'
   s.summary          = 'The glass of paper_clay on macOS.'
   s.homepage         = 'https://github.com/ElliotCheung/paper_clay'
   s.license          = { :type => 'All rights reserved' }

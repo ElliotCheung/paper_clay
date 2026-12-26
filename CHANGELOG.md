@@ -1,12 +1,23 @@
 # Changelog
 
-## Unreleased
+## 0.8.1 — 2026-12-26
+
+Three small repairs. No name has been added, renamed or removed, and an app that moves here from 0.8.0
+has nothing to change.
 
 - `TileGrid` takes a column away only where that spares a tile standing alone. Seven tiles in three
   columns went to two, and one still stood alone.
 - The rows of the search show an arrow, as every other list does. The hand is for links, on all three
   systems.
 - Words in a fixed width are in Menlo on a Mac that has no Consolas, and no longer in Courier New.
+
+Inside the package, what two or three files each had for themselves is there once: the glyphs of the
+small buttons, the paper a menu and a dialog stand on, and the way a piece says to a screen reader what
+it is. Nothing looks or answers differently for it.
+
+The checks run on Flutter 3.50.4 and on 3.47.9, which an app for Intel Macs is still built with.
+`tool/flutter.pin` and `tool/flutter-intel-mac.pin` name the two, and `tool/pin_flutter.py` moves an app
+to a newer one ("A new Flutter" in the README).
 
 ## 0.8.0 — 2026-12-25
 
